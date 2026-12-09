@@ -817,7 +817,7 @@ async function emitirTermo(i){const b=$("btnTermo");if(b){b.disabled=true;b.text
 function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true),e=EV[i],p=ST.p,doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,Hh=297,M=16;
   const navy=[3,72,102],ink=[11,36,51],mut=[90,110,122],red=[163,50,42],teal=[14,111,100];
   const RR=v=>"R$ "+nf2.format(v),hoje=new Date(),dataExt=hoje.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"});
-  const atend=window.ME?ME.nome:"",tb=B[famB[i][0]],rT=rateG(t[4],p.scModo,p.sc,p.scFb,p.scAlvo,true)*100;
+  const mc=c=>{const x=String(c||"").replace(/\D/g,"");return x.length===11?"***."+x.slice(3,6)+"."+x.slice(6,9)+"-**":(c||"–")},cpfT=mc(t[10]),atend=window.ME?ME.nome:"",tb=B[famB[i][0]],rT=rateG(t[4],p.scModo,p.sc,p.scFb,p.scAlvo,true)*100;
   const pngWH=u=>{const s=atob(u.split(",")[1]);const g=k=>(s.charCodeAt(k)<<24|s.charCodeAt(k+1)<<16|s.charCodeAt(k+2)<<8|s.charCodeAt(k+3))>>>0;return [g(16),g(20)]};
   const titulo=cont?"TERMO DE REGISTRO DE DECISÃO – PLANOS CORPORATIVOS":"TERMO DE REGISTRO DE DECISÃO: ENCERRAMENTO DO PLANO";
   const via=(nome)=>{if(doc.getNumberOfPages()>1||doc.__used)doc.addPage();doc.__used=true;let y=M;
@@ -828,7 +828,7 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
     doc.text("Novo produto Plansul exclusivo para funcionários da Santa Casa de Misericórdia de Itabuna",W/2,y+10.5,{align:"center"});y+=15;
     doc.autoTable({startY:y,margin:{left:M,right:M},theme:"grid",styles:{font:"helvetica",fontSize:9,cellPadding:1.5,textColor:ink,lineColor:[214,225,231],lineWidth:.2},
       columnStyles:{0:{fontStyle:"bold",cellWidth:34,fillColor:[242,246,248]},2:{fontStyle:"bold",cellWidth:30,fillColor:[242,246,248]}},
-      body:[["Funcionário(a)",t[0],"CPF",t[10]||"–"],["Chapa",String(t[1]??"–"),"Função",D.fun[t[5]]],["Setor",D.sec[t[6]],"Data",hoje.toLocaleDateString("pt-BR")]]});
+      body:[["Funcionário(a)",t[0],"CPF",cpfT],["Chapa",String(t[1]??"–"),"Função",D.fun[t[5]]],["Setor",D.sec[t[6]],"Data",hoje.toLocaleDateString("pt-BR")]]});
     y=doc.lastAutoTable.finalY+6;doc.setTextColor(...ink);doc.setFontSize(9.6);
     const decl=cont?`Declaro que fui devidamente informado(a) das condições do novo produto Plansul, exclusivo para os funcionários da Santa Casa de Misericórdia de Itabuna (SCMI), cuja vigência terá início em 1º de janeiro de 2027, e de que o contrato atual do plano de saúde será encerrado em 31 de dezembro de 2026. Diante disso, de forma livre e consciente, OPTO PELA MIGRAÇÃO para o novo produto, com os beneficiários e os valores mensais relacionados abaixo, e reconheço o presente termo como instrumento de formalização da minha migração.`
       :`Declaro que fui devidamente informado(a) das condições do novo produto Plansul, exclusivo para os funcionários da Santa Casa de Misericórdia de Itabuna (SCMI), cuja vigência terá início em 1º de janeiro de 2027, e de que o contrato atual do plano de saúde será encerrado em 31 de dezembro de 2026. Diante disso, de forma livre e consciente, OPTO PELO ENCERRAMENTO do plano de saúde e NÃO ADIRO à migração para o novo produto. Estou ciente de que eu e os dependentes relacionados abaixo permaneceremos cobertos pelo contrato atual até 31 de dezembro de 2026 e de que, a partir de 1º de janeiro de 2027, ficaremos sem cobertura do plano.`;
@@ -865,7 +865,7 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
     y=Math.max(y+4,Hh-34);doc.setFontSize(10);doc.text("Itabuna (BA), "+dataExt+".",M,y);y+=15;
     const cw=(W-2*M-16)/2;doc.setDrawColor(...ink);doc.setLineWidth(.3);doc.line(M,y,M+cw,y);doc.line(M+cw+16,y,W-M,y);doc.setFontSize(9.5);
     doc.setFont("helvetica","bold");doc.text(t[0],M+cw/2,y+5,{align:"center",maxWidth:cw});
-    doc.setFont("helvetica","normal");doc.setTextColor(...mut);doc.setFontSize(8.5);doc.text("Funcionário(a) · CPF "+(t[10]||"–"),M+cw/2,y+9.5,{align:"center"});doc.text("Responsável pelo atendimento",M+cw+16+cw/2,y+9.5,{align:"center"});
+    doc.setFont("helvetica","normal");doc.setTextColor(...mut);doc.setFontSize(8.5);doc.text("Funcionário(a) · CPF "+cpfT,M+cw/2,y+9.5,{align:"center"});doc.text("Responsável pelo atendimento",M+cw+16+cw/2,y+9.5,{align:"center"});
   };
   via("Via Santa Casa");via("Via Plansul");via("Via do funcionário");
   const nm=norm(t[0]).toLowerCase().replace(/[^a-z0-9]+/g,"_").slice(0,40);
