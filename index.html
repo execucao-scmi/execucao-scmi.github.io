@@ -864,7 +864,7 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
     if(y>Hh-34){doc.addPage();y=M+10}
     y=Math.max(y+4,Hh-34);doc.setFontSize(10);doc.text("Itabuna (BA), "+dataExt+".",M,y);y+=15;
     const cw=(W-2*M-16)/2;doc.setDrawColor(...ink);doc.setLineWidth(.3);doc.line(M,y,M+cw,y);doc.line(M+cw+16,y,W-M,y);doc.setFontSize(9.5);
-    doc.setFont("helvetica","bold");doc.text(t[0],M+cw/2,y+5,{align:"center",maxWidth:cw});doc.text(atend||"Nome:",M+cw+16+cw/2,y+5,{align:"center",maxWidth:cw});
+    doc.setFont("helvetica","bold");doc.text(t[0],M+cw/2,y+5,{align:"center",maxWidth:cw});
     doc.setFont("helvetica","normal");doc.setTextColor(...mut);doc.setFontSize(8.5);doc.text("Funcionário(a) · CPF "+(t[10]||"–"),M+cw/2,y+9.5,{align:"center"});doc.text("Responsável pelo atendimento",M+cw+16+cw/2,y+9.5,{align:"center"});
   };
   via("Via Santa Casa");via("Via Plansul");via("Via do funcionário");
