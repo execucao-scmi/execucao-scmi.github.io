@@ -866,8 +866,8 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
     doc.setFont("helvetica","normal");doc.setTextColor(...mut);doc.setFontSize(8.5);doc.text("Funcionário(a) · CPF "+cpfT,M+cw/2,y+8.5,{align:"center"});doc.text("Responsável pelo atendimento",M+cw+16+cw/2,y+8.5,{align:"center"});
   };
   via("Via Santa Casa");via("Via Plansul");via("Via do funcionário");
-  const nm=norm(t[0]).toLowerCase().replace(/[^a-z0-9]+/g,"_").slice(0,40);
-  download("termo_"+(cont?"continuidade":"encerramento")+"_"+nm+"_"+today()+".pdf",doc.output("blob"));toast("Termo gerado: imprima as 3 vias para assinatura");if(window.logExport)logExport("Termo de "+(cont?"continuidade":"encerramento")+" · "+t[0])}
+  const nm=String(t[0]).replace(/[\\/:*?"<>|]+/g,"").replace(/\s+/g," ").trim();
+  download((nm+" - Termo de "+(cont?"Migração":"Encerramento")).normalize("NFD").replace(/[\u0300-\u036f]/g,"")+".pdf",doc.output("blob"));toast("Termo gerado: imprima as 3 vias para assinatura");if(window.logExport)logExport("Termo de "+(cont?"migração":"encerramento")+" · "+t[0])}
 
 // Excel (xlsx gerado aqui mesmo, sem internet)
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
