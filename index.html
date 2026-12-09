@@ -842,9 +842,9 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
       didParseCell:c=>{if(c.section==="body"&&c.column.index===3){c.cell.styles.textColor=/^(Sai|Encerra)/.test(String(c.cell.raw))?red:teal;c.cell.styles.fontStyle="bold"}}});
     y=doc.lastAutoTable.finalY+5;
     const vp=RR(e.func);
-    const secs=cont?[["Condições do novo produto",["Produto exclusivo para funcionários da SCMI, conforme Ponto de Equilíbrio Plansul por faixa etária.",
+    const secs=cont?[["Condições do novo produto",["Produto exclusivo para funcionários da SCMI, conforme tabela Ponto de Equilíbrio Plansul por faixa etária.",
       "Desconto da SCMI somente na mensalidade do titular, pela faixa salarial em múltiplos do salário mínimo"+(rT>0?" (nesta faixa: "+nf0.format(rT)+"%)":" (nesta faixa: sem desconto)")+". Dependentes pagam a mensalidade integral.",
-      "Coparticipação de 30% sobre os procedimentos realizados.",
+      "Coparticipação de 30% sobre os procedimentos realizados, conforme regras do novo contrato.",
       "Somente para empregados com mais de 3 meses de empresa.",
       "Em caso de cancelamento do plano por solicitação do beneficiário, as coparticipações referentes aos procedimentos já utilizados poderão ser cobradas por desconto em folha de pagamento, ainda que apuradas após o cancelamento.",
       "Rede própria: Santa Casa de Misericórdia de Itabuna (HCMF e HMN), Day Horc, Centro Médico Plansul, Casa CAS e Clinsul. Procedimentos não existentes na rede própria são autorizados pela Central de Autorização do Plansul.",
