@@ -842,14 +842,12 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
       didParseCell:c=>{if(c.section==="body"&&c.column.index===3){c.cell.styles.textColor=/^(Sai|Encerra)/.test(String(c.cell.raw))?red:teal;c.cell.styles.fontStyle="bold"}}});
     y=doc.lastAutoTable.finalY+5;
     const vp=RR(e.func);
-    const secs=cont?[["Condições do novo produto",["Produto exclusivo para funcionários da SCMI, conforme tabela Ponto de Equilíbrio Plansul por faixa etária.",
+    const secs=cont?[["Condições do novo produto",["Produto exclusivo para funcionários da SCMI.",
       "Desconto da SCMI somente na mensalidade do titular, pela faixa salarial em múltiplos do salário mínimo"+(rT>0?" (nesta faixa: "+nf0.format(rT)+"%)":" (nesta faixa: sem desconto)")+". Dependentes pagam a mensalidade integral.",
-      "Coparticipação de 30% sobre os procedimentos realizados, conforme regras do novo contrato.",
-      "Somente para empregados com mais de 3 meses de empresa.",
+      "Coparticipação de 30% sobre os procedimentos realizados, conforme regras do novo contrato. O valor de coparticipação cobrado em cada mês fica limitado ao valor da mensalidade paga pelo beneficiário. Exemplo: com mensalidade de R$ 300,00 e coparticipação apurada de R$ 500,00, serão cobrados R$ 300,00 de coparticipação, além da mensalidade.",
       "Em caso de cancelamento do plano por solicitação do beneficiário, as coparticipações referentes aos procedimentos já utilizados poderão ser cobradas por desconto em folha de pagamento, ainda que apuradas após o cancelamento.",
       "Rede própria: Santa Casa de Misericórdia de Itabuna (HCMF e HMN), Day Horc, Centro Médico Plansul, Casa CAS e Clinsul. Procedimentos não existentes na rede própria são autorizados pela Central de Autorização do Plansul.",
-      "Dependentes marcados como \"Encerrar\" ficam sem cobertura a partir de 1º de janeiro de 2027.",
-      "Este termo constitui o contrato de migração para o novo produto e passa a vigorar a partir de 1º de janeiro de 2027."]],
+      "Dependentes marcados como \"Encerrar\" ficam sem cobertura a partir de 1º de janeiro de 2027."]],
       ["Encerramento do contrato atual e início do novo contrato",["O contrato atual vigora até 31 de dezembro de 2026 e se encerra nessa data. O novo contrato vigora a partir de 1º de janeiro de 2027. Os dois contratos são independentes: não há continuidade de valores, regras ou obrigações de um para o outro.",
       "Mensalidades e coparticipações referentes a atendimentos realizados até 31 de dezembro de 2026 pertencem ao contrato atual e seguem as regras dele, ainda que sejam cobradas após essa data.",
       "A partir de 1º de janeiro de 2027, aplicam-se exclusivamente os valores e as regras do novo produto descritos neste termo."]],
@@ -859,7 +857,7 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
       "Mensalidades e coparticipações referentes a atendimentos realizados até 31 de dezembro de 2026 pertencem ao contrato atual e permanecem devidas, ainda que sejam cobradas após essa data."]],
       ["Autorização de desconto em folha de pagamento",["Autorizo a Santa Casa de Misericórdia de Itabuna a descontar em minha folha de pagamento, a partir da competência de dezembro de 2026, as mensalidades e coparticipações devidas no contrato atual, referentes ao período até 31 de dezembro de 2026, ainda que apuradas após o encerramento do contrato.",
       "Este termo comprova a decisão de encerramento tomada no atendimento, assinada pelo(a) funcionário(a) e pelo responsável pelo atendimento."]]];
-    secs.forEach(([h,items])=>{if(y+12>Hh-20){doc.addPage();y=M}doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(...navy);doc.text(h,M,y);y+=4.5;doc.setFont("helvetica","normal");doc.setFontSize(8.2);doc.setTextColor(...ink);
+    secs.filter(([h])=>!(nome==="Via Plansul"&&h==="Autorização de desconto em folha de pagamento")).forEach(([h,items])=>{if(y+12>Hh-20){doc.addPage();y=M}doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(...navy);doc.text(h,M,y);y+=4.5;doc.setFont("helvetica","normal");doc.setFontSize(8.2);doc.setTextColor(...ink);
       items.forEach(c=>{const l=doc.splitTextToSize(c,W-2*M-5);if(y+l.length*3.9>Hh-20){doc.addPage();y=M}doc.text("•",M+1,y);doc.text(c,M+5,y,{maxWidth:W-2*M-5,align:"justify",lineHeightFactor:1.28});y+=l.length*3.72+0.8});y+=1.6});
     y-=1.6;if(y>Hh-28){doc.addPage();y=M+10}
     y=Math.max(y+1.5,Hh-28);doc.setFontSize(10);doc.text("Itabuna (BA), "+dataExt+".",M,y);y+=12;
