@@ -821,14 +821,14 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
   const pngWH=u=>{const s=atob(u.split(",")[1]);const g=k=>(s.charCodeAt(k)<<24|s.charCodeAt(k+1)<<16|s.charCodeAt(k+2)<<8|s.charCodeAt(k+3))>>>0;return [g(16),g(20)]};
   const titulo=cont?"TERMO DE REGISTRO DE DECISÃO – PLANOS CORPORATIVOS":"TERMO DE REGISTRO DE DECISÃO: ENCERRAMENTO DO PLANO";
   const via=(nome)=>{if(doc.getNumberOfPages()>1||doc.__used)doc.addPage();doc.__used=true;let y=M;
-    const [w1,h1]=pngWH(D.logo.sc),[w2,h2]=pngWH(D.logo.pl),a=15,bb=8;doc.addImage(D.logo.sc,"PNG",M,y,w1*a/h1,a);doc.addImage(D.logo.pl,"PNG",W-M-w2*bb/h2,y+1.5,w2*bb/h2,bb);doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...mut);doc.text("Registro ANS nº 420000",W-M,y+13.5,{align:"right"});
+    const [w1,h1]=pngWH(D.logo.sc),[w2,h2]=pngWH(D.logo.pl),a=13,bb=7.5;doc.addImage(D.logo.sc,"PNG",M,y,w1*a/h1,a);doc.addImage(D.logo.pl,"PNG",W-M-w2*bb/h2,y+1.5,w2*bb/h2,bb);doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...mut);doc.text("Registro ANS nº 420000",W-M,y+12.3,{align:"right"});
     doc.setDrawColor(...navy);doc.setLineWidth(.6);doc.line(M,y+a+3,W-M,y+a+3);y+=a+9;
     doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.setTextColor(...(cont?teal:red));doc.text(nome.toUpperCase(),W-M,y-1,{align:"right"});
     doc.setTextColor(...navy);doc.setFontSize(13);doc.text(titulo,W/2,y+5,{align:"center"});doc.setFont("helvetica","normal");doc.setFontSize(9.5);doc.setTextColor(...mut);
     doc.text("Novo produto Plansul exclusivo para funcionários da Santa Casa de Misericórdia de Itabuna",W/2,y+10.5,{align:"center"});y+=15;
     doc.autoTable({startY:y,margin:{left:M,right:M},theme:"grid",styles:{font:"helvetica",fontSize:9,cellPadding:1.5,textColor:ink,lineColor:[214,225,231],lineWidth:.2},
       columnStyles:{0:{fontStyle:"bold",cellWidth:34,fillColor:[242,246,248]},2:{fontStyle:"bold",cellWidth:30,fillColor:[242,246,248]}},
-      body:[["Funcionário(a)",t[0],"CPF",cpfT],["Chapa",String(t[1]??"–"),"Função",D.fun[t[5]]],["Setor",D.sec[t[6]],"Data",hoje.toLocaleDateString("pt-BR")]]});
+      body:[["Funcionário(a)",t[0],"CPF",cpfT],["Chapa",String(t[1]??"–"),"Função",D.fun[t[5]]],["Setor",D.sec[t[6]],"Data",hoje.toLocaleDateString("pt-BR")]].concat(cont?[["Nome do plano","","Registro ANS",""]]:[])});
     y=doc.lastAutoTable.finalY+6;doc.setTextColor(...ink);doc.setFontSize(9.6);
     const decl=cont?`Declaro que fui devidamente informado(a) das condições do novo produto Plansul, exclusivo para os funcionários da Santa Casa de Misericórdia de Itabuna (SCMI), cuja vigência terá início em 1º de janeiro de 2027, e de que o contrato atual do plano de saúde será encerrado em 31 de dezembro de 2026. Diante disso, de forma livre e consciente, OPTO PELA MIGRAÇÃO para o novo produto, com os beneficiários e os valores mensais relacionados abaixo, e reconheço o presente termo como instrumento de formalização da minha migração.`
       :`Declaro que fui devidamente informado(a) das condições do novo produto Plansul, exclusivo para os funcionários da Santa Casa de Misericórdia de Itabuna (SCMI), cuja vigência terá início em 1º de janeiro de 2027, e de que o contrato atual do plano de saúde será encerrado em 31 de dezembro de 2026. Diante disso, de forma livre e consciente, OPTO PELO ENCERRAMENTO do plano de saúde e NÃO ADIRO à migração para o novo produto. Estou ciente de que eu e os dependentes relacionados abaixo permaneceremos cobertos pelo contrato atual até 31 de dezembro de 2026 e de que, a partir de 1º de janeiro de 2027, ficaremos sem cobertura do plano.`;
@@ -859,13 +859,13 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
       "Mensalidades e coparticipações referentes a atendimentos realizados até 31 de dezembro de 2026 pertencem ao contrato atual e permanecem devidas, ainda que sejam cobradas após essa data."]],
       ["Autorização de desconto em folha de pagamento",["Autorizo a Santa Casa de Misericórdia de Itabuna a descontar em minha folha de pagamento, a partir da competência de dezembro de 2026, as mensalidades e coparticipações devidas no contrato atual, referentes ao período até 31 de dezembro de 2026, ainda que apuradas após o encerramento do contrato.",
       "Este termo comprova a decisão de encerramento tomada no atendimento, assinada pelo(a) funcionário(a) e pelo responsável pelo atendimento."]]];
-    secs.forEach(([h,items])=>{if(y+12>Hh-20){doc.addPage();y=M}doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(...navy);doc.text(h,M,y);y+=4.5;doc.setFont("helvetica","normal");doc.setFontSize(8.4);doc.setTextColor(...ink);
-      items.forEach(c=>{const l=doc.splitTextToSize(c,W-2*M-5);if(y+l.length*3.9>Hh-20){doc.addPage();y=M}doc.text("•",M+1,y);doc.text(c,M+5,y,{maxWidth:W-2*M-5,align:"justify",lineHeightFactor:1.3});y+=l.length*3.86+0.9});y+=1.8});
-    if(y>Hh-34){doc.addPage();y=M+10}
-    y=Math.max(y+4,Hh-34);doc.setFontSize(10);doc.text("Itabuna (BA), "+dataExt+".",M,y);y+=15;
+    secs.forEach(([h,items])=>{if(y+12>Hh-20){doc.addPage();y=M}doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(...navy);doc.text(h,M,y);y+=4.5;doc.setFont("helvetica","normal");doc.setFontSize(8.2);doc.setTextColor(...ink);
+      items.forEach(c=>{const l=doc.splitTextToSize(c,W-2*M-5);if(y+l.length*3.9>Hh-20){doc.addPage();y=M}doc.text("•",M+1,y);doc.text(c,M+5,y,{maxWidth:W-2*M-5,align:"justify",lineHeightFactor:1.28});y+=l.length*3.72+0.8});y+=1.6});
+    y-=1.6;if(y>Hh-28){doc.addPage();y=M+10}
+    y=Math.max(y+1.5,Hh-28);doc.setFontSize(10);doc.text("Itabuna (BA), "+dataExt+".",M,y);y+=12;
     const cw=(W-2*M-16)/2;doc.setDrawColor(...ink);doc.setLineWidth(.3);doc.line(M,y,M+cw,y);doc.line(M+cw+16,y,W-M,y);doc.setFontSize(9.5);
-    doc.setFont("helvetica","bold");doc.text(t[0],M+cw/2,y+5,{align:"center",maxWidth:cw});
-    doc.setFont("helvetica","normal");doc.setTextColor(...mut);doc.setFontSize(8.5);doc.text("Funcionário(a) · CPF "+cpfT,M+cw/2,y+9.5,{align:"center"});doc.text("Responsável pelo atendimento",M+cw+16+cw/2,y+9.5,{align:"center"});
+    doc.setFont("helvetica","bold");doc.text(t[0],M+cw/2,y+4.5,{align:"center",maxWidth:cw});
+    doc.setFont("helvetica","normal");doc.setTextColor(...mut);doc.setFontSize(8.5);doc.text("Funcionário(a) · CPF "+cpfT,M+cw/2,y+8.5,{align:"center"});doc.text("Responsável pelo atendimento",M+cw+16+cw/2,y+8.5,{align:"center"});
   };
   via("Via Santa Casa");via("Via Plansul");via("Via do funcionário");
   const nm=norm(t[0]).toLowerCase().replace(/[^a-z0-9]+/g,"_").slice(0,40);
