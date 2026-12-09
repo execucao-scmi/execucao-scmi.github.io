@@ -813,11 +813,12 @@ async function termoLibs(){if(!(window.jspdf&&window.jspdf.jsPDF))await loadJs("
   if(typeof new window.jspdf.jsPDF().autoTable!=="function")await loadJs("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js")}
 async function emitirTermo(i){const b=$("btnTermo");if(b){b.disabled=true;b.textContent="Gerando termo…"}
   try{await termoLibs()}catch(e){toast("Não foi possível carregar o gerador de PDF. Verifique a internet.");if(b){b.disabled=false;renderFicha()}return}
-  try{gerarTermo(i)}catch(e){console.error(e);toast("Não foi possível gerar o termo")}if(SEL===i)renderFicha()}
-function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true),e=EV[i],p=ST.p,doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,Hh=297,M=16;
+  let cf="";if(ONLINE&&/\*/.test(String(T[i][10]||"")))try{cf=await gasCall("cpfTermo",T[i][9])}catch(e){}
+  try{gerarTermo(i,cf)}catch(e){console.error(e);toast("Não foi possível gerar o termo")}if(SEL===i)renderFicha()}
+function gerarTermo(i,cpfFull){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true),e=EV[i],p=ST.p,doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,Hh=297,M=16;
   const navy=[3,72,102],ink=[11,36,51],mut=[90,110,122],red=[163,50,42],teal=[14,111,100];
   const RR=v=>"R$ "+nf2.format(v),hoje=new Date(),dataExt=hoje.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"});
-  const mc=c=>{const x=String(c||"").replace(/\D/g,"");return x.length===11?"***."+x.slice(3,6)+"."+x.slice(6,9)+"-**":(c||"–")},cpfT=mc(t[10]),atend=window.ME?ME.nome:"",tb=B[famB[i][0]],rT=rateG(t[4],p.scModo,p.sc,p.scFb,p.scAlvo,true)*100;
+  const mc=c=>{const x=String(c||"").replace(/\D/g,"");return x.length===11?x.slice(0,3)+"."+x.slice(3,6)+"."+x.slice(6,9)+"-"+x.slice(9):(c||"–")},cpfT=mc(cpfFull||t[10]),atend=window.ME?ME.nome:"",tb=B[famB[i][0]],rT=rateG(t[4],p.scModo,p.sc,p.scFb,p.scAlvo,true)*100;
   const pngWH=u=>{const s=atob(u.split(",")[1]);const g=k=>(s.charCodeAt(k)<<24|s.charCodeAt(k+1)<<16|s.charCodeAt(k+2)<<8|s.charCodeAt(k+3))>>>0;return [g(16),g(20)]};
   const titulo=cont?"TERMO DE REGISTRO DE DECISÃO – PLANOS CORPORATIVOS":"TERMO DE REGISTRO DE DECISÃO: ENCERRAMENTO DO PLANO";
   const via=(nome)=>{if(doc.getNumberOfPages()>1||doc.__used)doc.addPage();doc.__used=true;let y=M;
