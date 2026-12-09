@@ -263,6 +263,36 @@ textarea{width:100%;min-height:120px;padding:10px 12px;border:1px solid var(--li
 @media (max-width:1300px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.mk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1100px){.main{grid-template-columns:minmax(0,1fr)}.list{position:static;max-height:60vh}}
 @media (max-width:760px){.pbox,.pbox.w4,.pbox.w6,.pbox.w5,.pbox.w3{grid-column:span 24}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:22px}.flt{grid-template-columns:1fr 1fr}.acts{align-items:stretch;width:100%}.acts .row{justify-content:flex-start}.ficha .fh h2{font-size:20px}.mk .v{font-size:19px}}
+/* celular: apresentação dos dados em cartões */
+@media screen and (max-width:760px){
+.list{max-height:none}.rows{max-height:56vh;min-height:280px}
+.fr{padding:11px 12px}.fr .nm{white-space:normal;line-height:1.25}.fr .sub{white-space:normal}
+.ficha .fh{padding:14px 14px}.ficha .fh .who{flex:1 1 100%}
+.ficha .fh .meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:10px}
+.ficha .fh .meta span{display:flex;flex-direction:column;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.ficha .fh .meta b{font-size:14.5px;letter-spacing:0;text-transform:none;line-height:1.3}
+.ficha .fh .nav{width:100%;display:flex;justify-content:space-between;align-items:center}
+.tw{overflow:visible}
+.mem thead,.dt thead{display:none}
+.mem,.mem tbody,.dt,.dt tbody{display:block;width:100%}
+.mem td,.dt td{display:block;border:0;padding:0;text-align:left!important;white-space:normal!important;min-width:0}
+.mem td:empty,.dt td:empty{display:none}
+.mem td[data-l]::before,.dt td[data-l]::before{content:attr(data-l);display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:2px;line-height:1.25}
+.mem tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff}
+.mem td:nth-child(2){grid-column:1/-1;order:-2}.mem td:nth-child(2)::before{display:none}
+.mem td:nth-child(1){grid-column:1/-1;order:-1;display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.mem td:nth-child(1)::before{content:"Mantém no plano";margin:0}.mem td:nth-child(1):empty{display:none}
+.mem td .nm{min-width:0;font-size:15.5px}.mem select{max-width:100%;width:100%}
+.mem tr.tot{background:var(--surface2);border-color:var(--line)}.mem tr.tot td{background:none;border:0}
+.mem tr.tot td:nth-child(2){font-size:15.5px;color:var(--navy)}
+.dt tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.secw .dt tr{grid-template-columns:repeat(3,1fr)}.tw.secw{overflow:auto;max-height:70vh}
+.dt td:first-child{grid-column:1/-1;font-size:15.5px;color:var(--navy);font-weight:700}.dt td:first-child::before{display:none}
+.dt td.hl{background:none}
+.dt tr.tot{background:var(--surface2);border-radius:10px;padding:12px 10px;border:0;margin-top:6px}.dt tr.tot td{background:none;border:0}
+.pg{width:44px;margin-left:6px}
+.hint.scr{display:none}
+}
 /* celular (Android e iPhone) */
 @media (max-width:760px){
 .band .wrap{padding-block:12px 12px;gap:10px 12px}
@@ -679,6 +709,7 @@ function renderList(){renderChips();VIS=visible();const h=$("rows");h.textConten
       <div class="rt"><span class="pill dec-${d}">${DECL[d]}</span><div class="tags">${CAN.sin?`<span class="pill ${sinCls(e.sinAtual)}" title="Sinistralidade atual da família">Sin. ${P1(e.sinAtual)}</span>`:`<span class="pill pend" title="Sem permissão">Sin. 🔒</span>`}${!CAN.comp?`<span class="pill pend" title="Sem permissão">Comp. 🔒</span>`:e.comp!=null?`<span class="pill ${SITC[e.sit]}" title="Comprometimento do salário">${P1(e.comp)}</span>`:`<span class="pill pend">${SIT[e.sit]}</span>`}</div></div>`;
     r.addEventListener("click",()=>select(i));r.addEventListener("keydown",ev=>{if(ev.key==="Enter")select(i);if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ev.preventDefault();step(ev.key==="ArrowDown"?1:-1,true)}});frag.appendChild(r)});
   h.appendChild(frag)}
+function lab(tb){const hs=tb.tHead?[...tb.tHead.rows[0].cells].map(x=>x.textContent.trim()):[];[...tb.tBodies[0].rows].forEach(r=>[...r.cells].forEach((td,k)=>{if(hs[k])td.dataset.l=hs[k]}))}
 function select(i,keepFocus,init){SEL=i;document.querySelectorAll(".fr").forEach(r=>{const on=+r.dataset.i===i;r.classList.toggle("sel",on);r.setAttribute("aria-selected",String(on));if(on&&!init){r.scrollIntoView({block:"nearest"});if(keepFocus)r.focus()}});renderFicha();if(window.innerWidth<=1100&&!keepFocus&&!init)$("ficha").scrollIntoView({behavior:"smooth"})}
 function step(d,f){const pos=VIS.indexOf(SEL),n=pos<0?0:pos+d;if(n>=0&&n<VIS.length)select(VIS[n],f)}
 
@@ -744,7 +775,7 @@ function renderFicha(){const h=$("ficha");if(SEL<0){h.innerHTML='<div class="emp
     ai.title=ageInf(i,bi)?"Idade informada na execução":b[6]!=null?"Idade da base SCMI":"Idade não consta na base";
     ai.addEventListener("change",()=>{const f=famGet(i),v=ai.value.trim();if(v==="")delete f.idade[bKey(bi)];else f.idade[bKey(bi)]=Math.max(0,Math.min(120,Math.round(+v)));stamp(f);changed()});ac.appendChild(ai);
     tb2.appendChild(tr)});
-  const tr=document.createElement("tr");tr.className="tot";tr.innerHTML=`<td></td><td>Família (${N(e.n)} de ${N(all.ms.length)} mantidas)</td><td></td><td></td><td class="n">${CAN.sin?`<span class="sv ${sinCls(all.sinAtual)}">${SP(all.sinAtual)}</span><div class="dsub">desp. ${nf2.format(all.desAll)}</div>`:LKH}</td><td class="n">${nf2.format(all.atual)}</td><td class="n">${nf2.format(e.mens)}</td><td class="n csc">${nf2.format(e.sc)}</td><td class="n">${nf2.format(e.func)}</td><td class="n">${CAN.sin?`<span class="sv ${sinCls(e.sinProj)}">${SP(e.sinProj)}</span>`:LKH}</td>`;tb2.appendChild(tr);
+  const tr=document.createElement("tr");tr.className="tot";tr.innerHTML=`<td></td><td>Família (${N(e.n)} de ${N(all.ms.length)} mantidas)</td><td></td><td></td><td class="n">${CAN.sin?`<span class="sv ${sinCls(all.sinAtual)}">${SP(all.sinAtual)}</span><div class="dsub">desp. ${nf2.format(all.desAll)}</div>`:LKH}</td><td class="n">${nf2.format(all.atual)}</td><td class="n">${nf2.format(e.mens)}</td><td class="n csc">${nf2.format(e.sc)}</td><td class="n">${nf2.format(e.func)}</td><td class="n">${CAN.sin?`<span class="sv ${sinCls(e.sinProj)}">${SP(e.sinProj)}</span>`:LKH}</td>`;tb2.appendChild(tr);lab(tbl);
   // decisão
   const dh=$("decs");[["cont","Continuar","Mantém o plano com as vidas marcadas"],["enc","Encerrar","Titular e dependentes saem do contrato"],["pend","Pendente","Ainda sem resposta do funcionário"]].forEach(([v,l,sub])=>{const b=document.createElement("button");b.type="button";b.dataset.d=v;b.setAttribute("aria-pressed",String(d===v));b.innerHTML=`<b>${l}</b><span>${sub}</span>`;
     b.addEventListener("click",()=>{const f=famGet(i);f.dec=v;stamp(f);changed()});dh.appendChild(b)});
@@ -939,6 +970,7 @@ function renderDash(){const h=$("dash");if(TAB!=="res")return;compute();
         <div class="gh">Cadastro a completar (continuam e pendentes)</div><div>Famílias com idade faltando (titular ou dependente)</div><div class="r">${N(aAge)}</div><div>Famílias com parentesco faltando</div><div class="r">${N(aPar)}</div></div></section></div>
     <section class="card dcard dsec"><h3>Andamento por função</h3><div class="hint">Funções com mais famílias pendentes primeiro.</div>
       <div class="tw secw"><table class="dt"><thead><tr><th>Função</th><th class="n">Famílias</th><th class="n">Continuam</th><th class="n">Encerram</th><th class="n">Pendentes</th><th class="n">Concluído</th></tr></thead><tbody>${sRows}</tbody></table></div></section>`;
+  document.querySelectorAll("table.dt").forEach(lab);
   const g=$("dGrp");[["all","Todos os grupos"],["0","Ativos"],["1","Afastados"],["2","Demitidos"]].forEach(([v,t])=>opt(g,v,t));g.value=DG;
   g.addEventListener("change",()=>{DG=g.value;renderDash()});$("dPrint").addEventListener("click",()=>window.exportPdf?exportPdf():window.print());if(!CAN.exp)$("dPrint").hidden=true}
 function setTab(t){TAB=t;$("tabAt").hidden=t!=="at";$("tabRes").hidden=t!=="res";$("tbAt").setAttribute("aria-selected",String(t==="at"));$("tbRes").setAttribute("aria-selected",String(t==="res"));if(t==="res")renderDash();window.scrollTo({top:0})}
@@ -1130,17 +1162,17 @@ function renderUsr(){const h=$("usr"),L=US.list,n=k=>L.filter(k).length;
 function rowsUsr(){const q=US.q.trim().toLowerCase(),L=US.list.filter(u=>(US.f==="todos"||(US.f==="ativos"?u.ativo:!u.ativo))&&(!q||(u.nome+" "+u.login+" "+u.email).toLowerCase().includes(q)));
   const tb=$("uRows");tb.innerHTML=L.length?"":`<tr><td colspan="7" class="sm">Nenhum usuário ${US.f==="inativos"?"desativado":"nesta lista"}.</td></tr>`;
   L.sort((a,b)=>(a.perfil==="master"?0:a.perfil==="admin"?1:2)-(b.perfil==="master"?0:b.perfil==="admin"?1:2)||a.nome.localeCompare(b.nome,"pt-BR")).forEach(u=>{const [st,sc]=stOf(u),tr=document.createElement("tr"),full=u.perfil!=="usuario";
-    tr.innerHTML=`<td><div class="nm">${esc(u.nome)}${u.eu?' <span class="pill navy">você</span>':""}</div><div class="sm">${esc(u.login)} · ${esc(u.email)}</div><div class="sm">Criado por ${esc(u.criadoPor)} em ${esc(u.criadoEm.slice(0,10))}</div></td>
+    tr.innerHTML=`<td><div class="nm">${esc(u.nome)}${u.eu?' <span class="pill navy">você</span>':""}</div><div class="sm">${esc(u.login)} · ${esc(u.email)}</div><div class="sm">Criado por ${esc(u.criadoPor)} em ${esc(dts(u.criadoEm).slice(0,10))}</div></td>
       <td><span class="pill ${u.perfil==="usuario"?"pend":"navy"}">${u.perfil==="master"?"Master":u.perfil==="admin"?"Administradora":"Usuário"}</span></td>
-      <td><span class="pill ${sc}">${st}</span>${u.lgpd?`<div class="sm">Termo LGPD aceito em ${esc(u.lgpd.slice(0,10))}</div>`:`<div class="sm">Termo LGPD pendente</div>`}</td>
+      <td><span class="pill ${sc}">${st}</span>${u.lgpd?`<div class="sm">Termo LGPD aceito em ${esc(dts(u.lgpd).slice(0,10))}</div>`:`<div class="sm">Termo LGPD pendente</div>`}</td>
       <td>${full?'<span class="pc on">Todos os dados</span>':`<div class="pchips">${PN.map(([k,l])=>`<span class="pc ${u.perms[k]?"on":"off"}" title="${esc(l)}">${esc(l.split(" e ")[0])}</span>`).join("")}</div>`}</td>
-      <td class="sm">${u.ultimo?esc(u.ultimo):"Nunca acessou"}</td><td class="n">${u.decisoes.toLocaleString("pt-BR")}</td><td><div class="uacts"></div></td>`;
+      <td class="sm">${u.ultimo?esc(dts(u.ultimo)):"Nunca acessou"}</td><td class="n">${u.decisoes.toLocaleString("pt-BR")}</td><td><div class="uacts"></div></td>`;
     const ac=tr.querySelector(".uacts");
     if(u.gerir){const mk=(t,c,f)=>{const b=document.createElement("button");b.type="button";b.className="btn "+(c||"");b.textContent=t;b.addEventListener("click",f);ac.appendChild(b)};
       mk("Editar","",()=>editUser(u));mk("Nova senha","",()=>resetPw(u));if(!u.eu)mk(u.ativo?"Desativar":"Reativar",u.ativo?"dng":"ok",()=>toggleUser(u))}
     else ac.innerHTML='<span class="sm">—</span>';tb.appendChild(tr)})}
 function rowsAud(){const q=US.aq.trim().toLowerCase(),L=US.aud.filter(a=>(US.au==="all"||a.nome===US.au)&&(US.aa==="all"||a.acao===US.aa)&&(!q||(a.nome+" "+a.acao+" "+a.alvo+" "+a.detalhe+" "+a.antes+" "+a.depois).toLowerCase().includes(q)));
-  $("aRows").innerHTML=L.slice(0,US.an).map(a=>`<tr><td class="sm" style="white-space:nowrap">${esc(a.quando)}</td><td>${esc(a.nome||"—")}${a.perfil?`<div class="ad">${esc(a.perfil)}</div>`:""}</td><td><b>${esc(a.acao)}</b></td><td>${esc(a.alvo)}</td>
+  $("aRows").innerHTML=L.slice(0,US.an).map(a=>`<tr><td class="sm" style="white-space:nowrap">${esc(dts(a.quando))}</td><td>${esc(a.nome||"—")}${a.perfil?`<div class="ad">${esc(a.perfil)}</div>`:""}</td><td><b>${esc(a.acao)}</b></td><td>${esc(a.alvo)}</td>
     <td class="ad">${esc(a.detalhe)}${a.antes||a.depois?`${a.detalhe?"<br>":""}${a.antes?"<b>Antes:</b> "+esc(a.antes)+"<br>":""}${a.depois?"<b>Depois:</b> "+esc(a.depois):""}`:""}</td></tr>`).join("")||'<tr><td colspan="5" class="sm">Nenhum registro.</td></tr>';
   $("aMore").innerHTML=L.length>US.an?`<button type="button" class="btn more" id="aMoreB">Mostrar mais (${(L.length-US.an).toLocaleString("pt-BR")} restantes)</button>`:"";
   if($("aMoreB"))$("aMoreB").addEventListener("click",()=>{US.an+=200;rowsAud()})}
@@ -1153,6 +1185,7 @@ window.importReport=function(r){const d=r.div||[],nf=x=>Number(x||0).toLocaleStr
   ${d.length?`<p><b>${nf(d.length)} divergência(s):</b> o painel já tinha outra decisão. Ficou a decisão do painel, e a administradora foi informada pelo registro de acessos (ação "Divergência na importação").</p>
   <div style="max-height:40vh;overflow:auto"><table class="ut"><thead><tr><th>Funcionário</th><th>No painel (mantida)</th><th>No arquivo offline</th></tr></thead><tbody>${d.map(x=>`<tr><td>${esc(x.nome)}</td><td>${esc(x.painel)}</td><td>${esc(x.arquivo)}</td></tr>`).join("")}</tbody></table></div>`:"<p>Nenhuma divergência.</p>"}
   <div class="mfoot"><button type="button" class="btn pri" id="mOk">Entendi</button></div>`);$("mOk").addEventListener("click",closeModal)};
+function dts(s){s=String(s||"");if(!/GMT|^\d{4}-\d\d-\d\dT/.test(s))return s;const d=new Date(s.replace(/\s*\(.*\)$/,""));if(isNaN(d))return s;return d.toLocaleString("pt-BR",{timeZone:"America/Bahia",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"}).replace(",","")}
 function closeModal(){$("mdl").classList.remove("on");$("mbox").innerHTML=""}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("mdl").classList.contains("on"))closeModal()});
 function genPw(){const c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz",d="23456789";let s="";const r=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};for(let i=0;i<7;i++)s+=c[r(c.length)];return s+d[r(d.length)]+d[r(d.length)]}
