@@ -832,7 +832,7 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
     y=doc.lastAutoTable.finalY+6;doc.setTextColor(...ink);doc.setFontSize(10);
     const decl=cont?`Declaro que fui informado(a) das condições do novo produto Plansul exclusivo para funcionários da Santa Casa de Misericórdia de Itabuna, aprovadas pela Provedoria da SCMI e pela diretoria do Plansul em 03/12/2026, e que, de forma livre e consciente, OPTO PELA CONTINUIDADE no plano de saúde a partir de 01/01/2027, com os beneficiários e valores mensais abaixo. Este termo registra e formaliza a minha decisão nesta data. Estou ciente de que ele não substitui o contrato de adesão ao novo produto, que assinarei a partir de janeiro de 2027.`
       :`Declaro que fui informado(a) das condições do novo produto Plansul exclusivo para funcionários da Santa Casa de Misericórdia de Itabuna, aprovadas pela Provedoria da SCMI e pela diretoria do Plansul em 03/12/2026, e que, de forma livre e consciente, OPTO PELO ENCERRAMENTO do plano de saúde. Este termo registra e formaliza a minha decisão nesta data. Estou ciente de que eu e os dependentes abaixo permanecemos cobertos pelo contrato atual até 31/12/2026 e que, a partir de 01/01/2027, ficaremos sem cobertura do plano.`;
-    const ls=doc.splitTextToSize(decl,W-2*M);doc.text(ls,M,y,{lineHeightFactor:1.4});y+=ls.length*5.0+3;
+    const ls=doc.splitTextToSize(decl,W-2*M);doc.text(decl,M,y,{maxWidth:W-2*M,align:"justify",lineHeightFactor:1.4});y+=ls.length*5.0+3;
     const rows=all.ms.map(m=>{const bi=m.bi;return cont?[bName(bi),parOf(i,bi)||"–",FX[fxOf(i,bi)].replace(" A "," a ").toLowerCase(),m.on?"Continua":"Sai do plano",m.on?nf2.format(m.mens):"–",m.on?nf2.format(m.sc):"–",m.on?nf2.format(m.func):"–"]:[bName(bi),parOf(i,bi)||"–",FX[fxOf(i,bi)].replace(" A "," a ").toLowerCase(),"Sai do plano em 31/12/2026"]});
     const head=cont?[["Beneficiário","Parentesco","Faixa etária","Situação","Mensalidade","Desconto SCMI","Valor a pagar"]]:[["Beneficiário","Parentesco","Faixa etária","Situação"]];
     const foot=cont?[["Total mensal ("+e.n+(e.n>1?" vidas)":" vida)"),"","","",nf2.format(e.mens),nf2.format(e.sc),nf2.format(e.func)]]:null;
@@ -843,11 +843,12 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
     y=doc.lastAutoTable.finalY+5;
     const cond=cont?["Produto exclusivo para funcionários da SCMI, com tabela Ponto de Equilíbrio 80% por faixa etária, valores em R$ por mês.",
       "Desconto da SCMI somente na mensalidade do titular, pela faixa salarial em múltiplos do salário mínimo"+(rT>0?" (nesta faixa: "+nf0.format(rT)+"%)":" (nesta faixa: sem desconto)")+". Dependentes pagam a mensalidade integral.",
+      "Coparticipação de 30% sobre os procedimentos realizados, somente para empregados com mais de 3 meses de empresa.",
       "Rede própria: Santa Casa de Misericórdia de Itabuna (HCMF e HMN), Day Horc, Centro Médico Plansul, Casa CAS e Clinsul. Procedimentos não existentes na rede própria são autorizados pela Central de Autorização do Plansul.",
       "Dependentes marcados como \"Sai do plano\" ficam sem cobertura a partir de 01/01/2027. A faixa etária segue a idade de cada beneficiário.","Este termo comprova a decisão tomada no atendimento e não substitui o contrato de adesão, que será assinado a partir de janeiro de 2027."]
       :["O contrato atual permanece válido até 31/12/2026.","A partir de 01/01/2027, titular e dependentes listados ficam sem cobertura do plano de saúde Plansul.","Este termo comprova a decisão de encerramento tomada no atendimento, assinada pelo(a) funcionário(a) e pelo responsável pelo atendimento."];
     doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(...navy);doc.text(cont?"Condições do novo produto":"Ciência",M,y);y+=4.5;doc.setFont("helvetica","normal");doc.setFontSize(8.8);doc.setTextColor(...ink);
-    cond.forEach(c=>{const l=doc.splitTextToSize(c,W-2*M-5);if(y+l.length*4.2>Hh-62){doc.addPage();y=M}doc.text("•",M+1,y);doc.text(l,M+5,y,{lineHeightFactor:1.35});y+=l.length*4.3+1.2});
+    cond.forEach(c=>{const l=doc.splitTextToSize(c,W-2*M-5);if(y+l.length*4.2>Hh-62){doc.addPage();y=M}doc.text("•",M+1,y);doc.text(c,M+5,y,{maxWidth:W-2*M-5,align:"justify",lineHeightFactor:1.35});y+=l.length*4.3+1.2});
     if(y>Hh-62){doc.addPage();y=M+10}
     y=Math.max(y+6,Hh-60);doc.setFontSize(10);doc.text("Itabuna (BA), "+dataExt+".",M,y);y+=22;
     const cw=(W-2*M-16)/2;doc.setDrawColor(...ink);doc.setLineWidth(.3);doc.line(M,y,M+cw,y);doc.line(M+cw+16,y,W-M,y);doc.setFontSize(9.5);
