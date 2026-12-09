@@ -780,7 +780,7 @@ function renderFicha(){const h=$("ficha");if(SEL<0){h.innerHTML='<div class="emp
   const dh=$("decs");[["cont","Continuar","Mantém o plano com as vidas marcadas"],["enc","Encerrar","Titular e dependentes saem do contrato"],["pend","Pendente","Ainda sem resposta do funcionário"]].forEach(([v,l,sub])=>{const b=document.createElement("button");b.type="button";b.dataset.d=v;b.setAttribute("aria-pressed",String(d===v));b.innerHTML=`<b>${l}</b><span>${sub}</span>`;
     b.addEventListener("click",()=>{const f=famGet(i);f.dec=v;stamp(f);changed()});dh.appendChild(b)});
   {const tb=$("termoBox");if(d==="pend"){tb.innerHTML='<span>Registre a decisão (Continuar ou Encerrar) para emitir o termo para assinatura.</span>'}
-    else{tb.innerHTML=`<button type="button" class="tbtn ${d==="enc"?"enc":""}" id="btnTermo">Emitir termo de ${d==="cont"?"continuidade":"encerramento"} (2 vias)</button><span>PDF com a via do funcionário e a via do RH, para assinatura do funcionário e de quem está atendendo.</span>`;
+    else{tb.innerHTML=`<button type="button" class="tbtn ${d==="enc"?"enc":""}" id="btnTermo">Emitir termo de ${d==="cont"?"continuidade":"encerramento"} (3 vias)</button><span>PDF com a via da Santa Casa, a via do Plansul e a via do funcionário, para assinatura do funcionário e de quem está atendendo.</span>`;
       $("btnTermo").addEventListener("click",()=>emitirTermo(i))}}
   const ob=$("obs");ob.value=s?s.obs:"";ob.addEventListener("input",()=>{const f=famGet(i);f.obs=ob.value;stamp(f);persist();$("upd").textContent="Atualizado em "+fmtTs(f.ts)});
   ob.addEventListener("change",()=>renderList());
@@ -866,9 +866,9 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
     doc.setFont("helvetica","bold");doc.text(t[0],M+cw/2,y+5,{align:"center",maxWidth:cw});doc.text(atend||"Nome:",M+cw+16+cw/2,y+5,{align:"center",maxWidth:cw});
     doc.setFont("helvetica","normal");doc.setTextColor(...mut);doc.setFontSize(8.5);doc.text("Funcionário(a) · CPF "+(t[10]||"–"),M+cw/2,y+9.5,{align:"center"});doc.text("Responsável pelo atendimento",M+cw+16+cw/2,y+9.5,{align:"center"});
   };
-  via("Via do funcionário");via("Via do RH");
+  via("Via Santa Casa");via("Via Plansul");via("Via do funcionário");
   const nm=norm(t[0]).toLowerCase().replace(/[^a-z0-9]+/g,"_").slice(0,40);
-  download("termo_"+(cont?"continuidade":"encerramento")+"_"+nm+"_"+today()+".pdf",doc.output("blob"));toast("Termo gerado: imprima as 2 vias para assinatura");if(window.logExport)logExport("Termo de "+(cont?"continuidade":"encerramento")+" · "+t[0])}
+  download("termo_"+(cont?"continuidade":"encerramento")+"_"+nm+"_"+today()+".pdf",doc.output("blob"));toast("Termo gerado: imprima as 3 vias para assinatura");if(window.logExport)logExport("Termo de "+(cont?"continuidade":"encerramento")+" · "+t[0])}
 
 // Excel (xlsx gerado aqui mesmo, sem internet)
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
