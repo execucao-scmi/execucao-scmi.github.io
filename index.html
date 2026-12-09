@@ -263,6 +263,17 @@ textarea{width:100%;min-height:120px;padding:10px 12px;border:1px solid var(--li
 @media (max-width:1300px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.mk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1100px){.main{grid-template-columns:minmax(0,1fr)}.list{position:static;max-height:60vh}}
 @media (max-width:760px){.pbox,.pbox.w4,.pbox.w6,.pbox.w5,.pbox.w3{grid-column:span 24}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:22px}.flt{grid-template-columns:1fr 1fr}.acts{align-items:stretch;width:100%}.acts .row{justify-content:flex-start}.ficha .fh h2{font-size:20px}.mk .v{font-size:19px}}
+/* celular (Android e iPhone) */
+@media (max-width:760px){
+.band .wrap{padding-block:12px 12px;gap:10px 12px}
+.band::after{width:220px;height:220px;border-width:28px;right:-70px;top:-90px}
+.logos{padding:6px 10px;gap:10px;border-radius:10px}.logos img{height:24px}.logos img.sc{height:32px}
+.titles{flex:1 1 100%}.eyebrow{font-size:11px}.titles h1{font-size:19px;line-height:1.2;margin-top:2px}.titles p{display:none}
+.acts{gap:6px}.acts .row{flex-wrap:nowrap;overflow-x:auto;gap:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.acts .row::-webkit-scrollbar{display:none}
+.bbtn{padding:6px 12px;font-size:13.5px}.saved{font-size:12px}
+.tabs .wrap{gap:0;overflow-x:auto;scrollbar-width:none}.tabs .wrap::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;padding:12px 10px 10px;font-size:15px;white-space:nowrap}.tabs .tl{display:none}
+}
 </style>
 
 <style>
@@ -384,6 +395,23 @@ table.ut .nm{font-weight:700}.ut .sm{font-size:13.5px;color:var(--ink2)}
 .tpop .tb{display:flex;align-items:center;gap:8px;margin-top:10px}.tpop .tb .sp{flex:1}
 .tpop .dots{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.tpop .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tpop .dots i.on{background:var(--navy)}
 @media (max-width:760px){.mgrid,.pgrid{grid-template-columns:1fr}.acard{padding:22px 18px}.uchip span{display:none}table.ut{font-size:14px}}
+.awrap{align-items:flex-start}.awrap>.acard{margin:auto 0}
+@media (max-width:760px){
+.uchip{gap:8px;font-size:14px}.uchip .av{width:30px;height:30px;font-size:13px}
+.ubar input,.ubar select{min-width:0;width:100%}.ubar .seg{width:100%}.ubar .seg button{flex:1}
+table.ut thead{display:none}table.ut,table.ut tbody,table.ut tr,table.ut td{display:block;width:100%}
+table.ut tr{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff}
+table.ut td{border:0;padding:3px 0}table.ut tr:hover td{background:none}
+table.ut td::before{display:block;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:4px}
+#uRows td:nth-child(1)::before{display:none}
+#uRows td:nth-child(2)::before{content:"Perfil"}#uRows td:nth-child(3)::before{content:"Situação"}#uRows td:nth-child(4)::before{content:"Acessos concedidos"}
+#uRows td:nth-child(5)::before{content:"Último acesso"}#uRows td:nth-child(6)::before{content:"Decisões"}#uRows td:nth-child(7)::before{content:"Ações"}
+#uRows td.n{text-align:left}
+#aRows td:nth-child(1)::before{display:none}#aRows td:nth-child(1){font-size:13px;color:var(--muted)}
+#aRows td:nth-child(2)::before{content:"Usuário"}#aRows td:nth-child(3)::before{content:"Ação"}#aRows td:nth-child(4)::before{content:"Alvo"}#aRows td:nth-child(5)::before{content:"Detalhe"}
+#aRows td:empty{display:none}
+.mdl{padding:16px 10px}.mbox{padding:20px 16px}
+}
 @media print{#auth,.mdl,#tabUsr{display:none!important}}
 </style>
 </head>
@@ -416,8 +444,8 @@ table.ut .nm{font-weight:700}.ut .sm{font-size:13.5px;color:var(--ink2)}
 </header>
 
 <nav class="tabs" aria-label="Seções"><div class="wrap" role="tablist">
-  <button type="button" role="tab" id="tbAt" aria-selected="true" aria-controls="tabAt">Atendimento aos funcionários</button>
-  <button type="button" role="tab" id="tbRes" aria-selected="false" aria-controls="tabRes">Resultado das decisões</button>
+  <button type="button" role="tab" id="tbAt" aria-selected="true" aria-controls="tabAt">Atendimento<span class="tl"> aos funcionários</span></button>
+  <button type="button" role="tab" id="tbRes" aria-selected="false" aria-controls="tabRes">Resultado<span class="tl"> das decisões</span></button>
 </div></nav>
 <div id="tabAt" role="tabpanel" aria-labelledby="tbAt">
 
@@ -996,7 +1024,7 @@ setInterval(()=>{if(AUTH.token&&AUTH.booted&&Date.now()-AUTH.lastAct>IDLE_MIN*60
 if(window.API_URL)AUTH.url=location.origin+location.pathname;else rpcRaw("url",[],false).then(r=>{if(r&&r.ok)AUTH.url=r.ok});
 
 // ---------- telas de acesso ----------
-function card(html,wide){const c=$("acard");c.className="acard"+(wide?" wide":"");c.innerHTML=`<div class="aside"><div class="alogos"><img class="sc" src="${LOGOS.sc}" alt="Santa Casa de Misericórdia de Itabuna"><img class="pl" src="${LOGOS.pl}" alt="Plansul"></div><h2>Vidas Plansul - Contrato Santa Casa</h2><p>Registro das decisões dos funcionários sobre a continuidade no plano de saúde.</p></div><div class="amain">`+html+`</div>`;$("auth").classList.add("on");document.body.classList.add("locked")}
+function card(html,wide){const c=$("acard");c.className="acard"+(wide?" wide":"");c.innerHTML=`<div class="aside"><div class="alogos"><img class="sc" src="${LOGOS.sc}" alt="Santa Casa de Misericórdia de Itabuna"><img class="pl" src="${LOGOS.pl}" alt="Plansul"></div><h2>Vidas Plansul - Contrato Santa Casa</h2><p>Registro das decisões dos funcionários sobre a continuidade no plano de saúde.</p></div><div class="amain">`+html+`</div>`;$("auth").scrollTop=0;$("auth").classList.add("on");document.body.classList.add("locked")}
 function pwField(id,label,ac){return `<div class="fld"><label for="${id}">${label}</label><div class="pw"><input id="${id}" type="password" autocomplete="${ac}" required><button type="button" class="eye" data-for="${id}" aria-pressed="false">Mostrar</button></div></div>`}
 function wireEyes(root){root.querySelectorAll(".eye[data-for]").forEach(b=>b.addEventListener("click",()=>{const i=$(b.dataset.for),show=i.type==="password";i.type=show?"text":"password";b.textContent=show?"Ocultar":"Mostrar";b.setAttribute("aria-pressed",String(show))}))}
 function amsg(t,k){const m=$("amsg");if(!m)return;m.textContent=t||"";m.className="amsg"+(t?" on "+(k||"err"):"")}
@@ -1069,7 +1097,7 @@ function decorate(){const me=AUTH.me,acts=document.querySelector(".band .acts");
   const u=document.createElement("div");u.className="uchip";u.innerHTML=`<div class="av">${esc(me.nome.split(" ").map(x=>x[0]).slice(0,2).join(""))}</div><div><b>${esc(me.nome)}</b><span>${esc(me.perfilNome)}</span></div><button type="button" class="bbtn" id="btnHelp">Como usar</button><button type="button" class="bbtn" id="btnOut">Sair</button>`;
   acts.insertBefore(u,acts.firstChild);$("btnOut").addEventListener("click",logout);$("btnHelp").addEventListener("click",tourStart);
   if(me.perfil!=="master"&&me.perfil!=="admin")return;
-  const tl=document.querySelector(".tabs [role=tablist]"),tb=document.createElement("button");tb.type="button";tb.setAttribute("role","tab");tb.id="tbUsr";tb.setAttribute("aria-selected","false");tb.textContent="Usuários e acessos";tl.appendChild(tb);
+  const tl=document.querySelector(".tabs [role=tablist]"),tb=document.createElement("button");tb.type="button";tb.setAttribute("role","tab");tb.id="tbUsr";tb.setAttribute("aria-selected","false");tb.innerHTML='Usuários<span class="tl"> e acessos</span>';tl.appendChild(tb);
   const pn=document.createElement("div");pn.id="tabUsr";pn.hidden=true;pn.setAttribute("role","tabpanel");pn.innerHTML='<div class="wrap" id="usr"></div>';$("toast").before(pn);
   tb.addEventListener("click",()=>{$("tabAt").hidden=true;$("tabRes").hidden=true;pn.hidden=false;["tbAt","tbRes"].forEach(i=>$(i).setAttribute("aria-selected","false"));tb.setAttribute("aria-selected","true");window.scrollTo({top:0});loadUsr()});
   ["tbAt","tbRes"].forEach(i=>$(i).addEventListener("click",()=>{pn.hidden=true;tb.setAttribute("aria-selected","false")}))}
