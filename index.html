@@ -858,7 +858,7 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
       ["Autorização de desconto em folha de pagamento",["Autorizo a Santa Casa de Misericórdia de Itabuna a descontar em minha folha de pagamento, a partir da competência de dezembro de 2026, as mensalidades e coparticipações devidas no contrato atual, referentes ao período até 31 de dezembro de 2026, ainda que apuradas após o encerramento do contrato.",
       "Este termo comprova a decisão de encerramento tomada no atendimento, assinada pelo(a) funcionário(a) e pelo responsável pelo atendimento."]]];
     secs.filter(([h])=>!(nome==="Via Plansul"&&h==="Autorização de desconto em folha de pagamento")).forEach(([h,items])=>{if(y+12>Hh-20){doc.addPage();y=M}doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(...navy);doc.text(h,M,y);y+=4.5;doc.setFont("helvetica","normal");doc.setFontSize(8.2);doc.setTextColor(...ink);
-      items.forEach(c=>{const l=doc.splitTextToSize(c,W-2*M-5);if(y+l.length*3.9>Hh-20){doc.addPage();y=M}doc.text("•",M+1,y);doc.text(c,M+5,y,{maxWidth:W-2*M-5,align:"justify",lineHeightFactor:1.28});y+=l.length*3.72+0.8});y+=1.6});
+      items.filter(c=>!(nome==="Via Plansul"&&c.indexOf("Desconto da SCMI")===0)).forEach(c=>{const l=doc.splitTextToSize(c,W-2*M-5);if(y+l.length*3.9>Hh-20){doc.addPage();y=M}doc.text("•",M+1,y);doc.text(c,M+5,y,{maxWidth:W-2*M-5,align:"justify",lineHeightFactor:1.28});y+=l.length*3.72+0.8});y+=1.6});
     y-=1.6;if(y>Hh-28){doc.addPage();y=M+10}
     y=Math.max(y+1.5,Hh-28);doc.setFontSize(10);doc.text("Itabuna (BA), "+dataExt+".",M,y);y+=12;
     const cw=(W-2*M-16)/2;doc.setDrawColor(...ink);doc.setLineWidth(.3);doc.line(M,y,M+cw,y);doc.line(M+cw+16,y,W-M,y);doc.setFontSize(9.5);
@@ -1045,6 +1045,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LOGOS=JSON.parse($("logosJson").textContent);
 const AUTH={token:null,me:null,lastAct:Date.now(),dirty:true,booted:false,url:null};
+// sessão guardada só nesta aba (sessionStorage): sobrevive ao F5 e some ao fechar a aba; o servidor continua expirando após 30 min sem uso
+const TOKK="scmi_sess";function keepTok(t){try{t?sessionStorage.setItem(TOKK,t):sessionStorage.removeItem(TOKK)}catch(e){}}
 const IDLE_MIN=30;
 const MSG={credenciais:"Nome de acesso ou senha incorretos.",inativo:"Seu acesso está desativado. Fale com a administradora.",sessao:"Sua sessão expirou. Entre novamente.",
   alterado:"Seus dados de acesso foram alterados pela administradora. Entre novamente.",senha_fraca:"A nova senha precisa ter pelo menos 8 caracteres, com letras e números.",
@@ -1063,7 +1065,7 @@ function rpcRaw(acao,args,ativo){const req={acao:acao,token:AUTH.token,args:args
 window.API=async function(acao,...args){const at=AUTH.dirty||acao!=="decisoes";if(acao!=="decisoes")AUTH.dirty=false;else if(AUTH.dirty)AUTH.dirty=false;
   const r=await rpcRaw(acao,args,at);if(r&&r.erro){const e=new Error(r.erro);e.code=r.erro;e.sessao=/^(sessao|inativo|alterado|trocar_senha|lgpd)$/.test(r.erro);if(e.sessao&&AUTH.token)lost(r.erro);throw e}return r.ok};
 ["mousedown","keydown","touchstart","wheel"].forEach(ev=>document.addEventListener(ev,()=>{AUTH.lastAct=Date.now();AUTH.dirty=true},{passive:true,capture:true}));
-setInterval(()=>{if(AUTH.token&&AUTH.booted&&Date.now()-AUTH.lastAct>IDLE_MIN*60000){rpcRaw("sair",[],false);AUTH.token=null;showLogin("Sessão encerrada após 30 minutos sem uso. Entre novamente.","aviso")}},30000);
+setInterval(()=>{if(AUTH.token&&AUTH.booted&&Date.now()-AUTH.lastAct>IDLE_MIN*60000){rpcRaw("sair",[],false);AUTH.token=null;keepTok(null);showLogin("Sessão encerrada após 30 minutos sem uso. Entre novamente.","aviso")}},30000);
 if(window.API_URL)AUTH.url=location.origin+location.pathname;else rpcRaw("url",[],false).then(r=>{if(r&&r.ok)AUTH.url=r.ok});
 
 // ---------- telas de acesso ----------
@@ -1120,16 +1122,16 @@ function showLgpd(){card(`<div class="eyebrow">Confidencialidade</div><h1>Termo 
 function showReopen(){card(`<div class="eyebrow">Novo acesso</div><h1>Abra o sistema de novo</h1><p class="lead">Para carregar os dados com as permissões atuais, o sistema precisa ser aberto novamente.</p>
   ${AUTH.url?`<a class="abtn" style="display:block;text-align:center;text-decoration:none" href="${esc(AUTH.url)}" target="_top">Abrir o sistema</a>`:`<p class="lead">Feche esta aba e abra o link do sistema de novo.</p>`}`)}
 
-function lost(code){AUTH.token=null;if(code==="alterado")AUTH.mustReload=true;
+function lost(code){AUTH.token=null;keepTok(null);if(code==="alterado")AUTH.mustReload=true;
   if(code==="trocar_senha"){showChange();return}if(code==="lgpd"){showLgpd();return}
   showLogin(msgOf(code),code==="sessao"?"info":"err")}
-async function logout(){try{await rpcRaw("sair",[],false)}catch(e){}AUTH.token=null;AUTH.booted?showReopenOut():showLogin("Você saiu do sistema.","ok")}
+async function logout(){try{await rpcRaw("sair",[],false)}catch(e){}AUTH.token=null;keepTok(null);AUTH.booted?showReopenOut():showLogin("Você saiu do sistema.","ok")}
 function showReopenOut(){AUTH.me=null;AUTH.mustReload=true;showLogin("Você saiu do sistema.","ok")}
 
 async function enter(){if(AUTH.booted){$("auth").classList.remove("on");document.body.classList.remove("locked");return}
   card(`<div class="eyebrow">Execução da mudança</div><h1>Carregando…</h1><p class="lead">Preparando a ficha dos funcionários com as suas permissões.</p>`);
   let r;try{r=await API("carregar")}catch(e){if(!e.sessao)showLogin(msgOf(e.code));return}
-  window.PERM=r.can;window.ME=r.me;window.NOMES=r.nomes;window.VER0=r.ver;window.ROWS0=r.rows;window.__D=Object.assign(r.D,{logo:LOGOS});
+  if(!AUTH.me)AUTH.me=r.me;keepTok(AUTH.token);window.PERM=r.can;window.ME=r.me;window.NOMES=r.nomes;window.VER0=r.ver;window.ROWS0=r.rows;window.__D=Object.assign(r.D,{logo:LOGOS});
   window.cpfLookup=q=>API("buscarCpf",q);window.logExport=t=>API("registrarExport",t).catch(()=>{});window.exportPdf=exportPdf;
   const sc=document.createElement("script");sc.textContent=$("appsrc").textContent;document.body.appendChild(sc);
   AUTH.booted=true;decorate();$("auth").classList.remove("on");document.body.classList.remove("locked");window.scrollTo(0,0);
@@ -1338,7 +1340,7 @@ addEventListener("resize",()=>TOUR.hl&&tourPlace());addEventListener("scroll",()
 document.addEventListener("keydown",e=>{if(!TOUR.hl||TOUR.hl.hidden)return;if(e.key==="Escape")tourEnd();if(e.key==="ArrowRight"){TOUR.i++;tourShow()}if(e.key==="ArrowLeft"&&TOUR.i){TOUR.i--;tourShow()}});
 
 // ---------- início ----------
-showLogin();
+{let t=null;try{t=sessionStorage.getItem(TOKK)}catch(e){}if(t){AUTH.token=t;enter()}else showLogin()}
 })();
 </script>
 </body>
