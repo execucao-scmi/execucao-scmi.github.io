@@ -819,20 +819,20 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
   const RR=v=>"R$ "+nf2.format(v),hoje=new Date(),dataExt=hoje.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"});
   const atend=window.ME?ME.nome:"",tb=B[famB[i][0]],rT=rateG(t[4],p.scModo,p.sc,p.scFb,p.scAlvo,true)*100;
   const pngWH=u=>{const s=atob(u.split(",")[1]);const g=k=>(s.charCodeAt(k)<<24|s.charCodeAt(k+1)<<16|s.charCodeAt(k+2)<<8|s.charCodeAt(k+3))>>>0;return [g(16),g(20)]};
-  const titulo=cont?"TERMO DE REGISTRO DE DECISÃO":"TERMO DE REGISTRO DE DECISÃO: ENCERRAMENTO DO PLANO";
+  const titulo=cont?"TERMO DE REGISTRO DE DECISÃO – PLANOS CORPORATIVOS":"TERMO DE REGISTRO DE DECISÃO: ENCERRAMENTO DO PLANO";
   const via=(nome)=>{if(doc.getNumberOfPages()>1||doc.__used)doc.addPage();doc.__used=true;let y=M;
-    const [w1,h1]=pngWH(D.logo.sc),[w2,h2]=pngWH(D.logo.pl),a=15,bb=8;doc.addImage(D.logo.sc,"PNG",M,y,w1*a/h1,a);doc.addImage(D.logo.pl,"PNG",W-M-w2*bb/h2,y+3.5,w2*bb/h2,bb);
+    const [w1,h1]=pngWH(D.logo.sc),[w2,h2]=pngWH(D.logo.pl),a=15,bb=8;doc.addImage(D.logo.sc,"PNG",M,y,w1*a/h1,a);doc.addImage(D.logo.pl,"PNG",W-M-w2*bb/h2,y+1.5,w2*bb/h2,bb);doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...mut);doc.text("Registro ANS nº 420000",W-M,y+13.5,{align:"right"});
     doc.setDrawColor(...navy);doc.setLineWidth(.6);doc.line(M,y+a+3,W-M,y+a+3);y+=a+9;
     doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.setTextColor(...(cont?teal:red));doc.text(nome.toUpperCase(),W-M,y-1,{align:"right"});
     doc.setTextColor(...navy);doc.setFontSize(13);doc.text(titulo,W/2,y+5,{align:"center"});doc.setFont("helvetica","normal");doc.setFontSize(9.5);doc.setTextColor(...mut);
-    doc.text("Novo produto Plansul exclusivo para funcionários da Santa Casa de Misericórdia de Itabuna",W/2,y+10.5,{align:"center"});y+=17;
-    doc.autoTable({startY:y,margin:{left:M,right:M},theme:"grid",styles:{font:"helvetica",fontSize:9,cellPadding:1.8,textColor:ink,lineColor:[214,225,231],lineWidth:.2},
+    doc.text("Novo produto Plansul exclusivo para funcionários da Santa Casa de Misericórdia de Itabuna",W/2,y+10.5,{align:"center"});y+=15;
+    doc.autoTable({startY:y,margin:{left:M,right:M},theme:"grid",styles:{font:"helvetica",fontSize:9,cellPadding:1.5,textColor:ink,lineColor:[214,225,231],lineWidth:.2},
       columnStyles:{0:{fontStyle:"bold",cellWidth:34,fillColor:[242,246,248]},2:{fontStyle:"bold",cellWidth:30,fillColor:[242,246,248]}},
       body:[["Funcionário(a)",t[0],"CPF",t[10]||"–"],["Chapa",String(t[1]??"–"),"Função",D.fun[t[5]]],["Setor",D.sec[t[6]],"Data",hoje.toLocaleDateString("pt-BR")]]});
-    y=doc.lastAutoTable.finalY+6;doc.setTextColor(...ink);doc.setFontSize(10);
+    y=doc.lastAutoTable.finalY+6;doc.setTextColor(...ink);doc.setFontSize(9.6);
     const decl=cont?`Declaro que fui devidamente informado(a) das condições do novo produto Plansul, exclusivo para os funcionários da Santa Casa de Misericórdia de Itabuna (SCMI), cuja vigência terá início em 1º de janeiro de 2027, e de que o contrato atual do plano de saúde será encerrado em 31 de dezembro de 2026. Diante disso, de forma livre e consciente, OPTO PELA MIGRAÇÃO para o novo produto, com os beneficiários e os valores mensais relacionados abaixo, e reconheço o presente termo como instrumento de formalização da minha migração.`
       :`Declaro que fui devidamente informado(a) das condições do novo produto Plansul, exclusivo para os funcionários da Santa Casa de Misericórdia de Itabuna (SCMI), cuja vigência terá início em 1º de janeiro de 2027, e de que o contrato atual do plano de saúde será encerrado em 31 de dezembro de 2026. Diante disso, de forma livre e consciente, OPTO PELO ENCERRAMENTO do plano de saúde e NÃO ADIRO à migração para o novo produto. Estou ciente de que eu e os dependentes relacionados abaixo permaneceremos cobertos pelo contrato atual até 31 de dezembro de 2026 e de que, a partir de 1º de janeiro de 2027, ficaremos sem cobertura do plano.`;
-    const ls=doc.splitTextToSize(decl,W-2*M);doc.text(decl,M,y,{maxWidth:W-2*M,align:"justify",lineHeightFactor:1.4});y+=ls.length*5.0+3;
+    const ls=doc.splitTextToSize(decl,W-2*M);doc.text(decl,M,y,{maxWidth:W-2*M,align:"justify",lineHeightFactor:1.4});y+=ls.length*4.75+2.5;
     const rows=all.ms.map(m=>{const bi=m.bi;return cont?[bName(bi),parOf(i,bi)||"–",FX[fxOf(i,bi)].replace(" A "," a ").toLowerCase(),m.on?"Continua":"Encerrar",m.on?nf2.format(m.mens):"–",m.on?nf2.format(m.sc):"–",m.on?nf2.format(m.func):"–"]:[bName(bi),parOf(i,bi)||"–",FX[fxOf(i,bi)].replace(" A "," a ").toLowerCase(),"Sai do plano em 31/12/2026"]});
     const head=cont?[["Beneficiário","Parentesco","Faixa etária","Situação","Mensalidade","Desconto SCMI","Valor a pagar"]]:[["Beneficiário","Parentesco","Faixa etária","Situação"]];
     const foot=cont?[["Total mensal ("+e.n+(e.n>1?" vidas)":" vida)"),"","","",nf2.format(e.mens),nf2.format(e.sc),nf2.format(e.func)]]:null;
@@ -846,6 +846,7 @@ function gerarTermo(i){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true)
       "Desconto da SCMI somente na mensalidade do titular, pela faixa salarial em múltiplos do salário mínimo"+(rT>0?" (nesta faixa: "+nf0.format(rT)+"%)":" (nesta faixa: sem desconto)")+". Dependentes pagam a mensalidade integral.",
       "Coparticipação de 30% sobre os procedimentos realizados.",
       "Somente para empregados com mais de 3 meses de empresa.",
+      "Em caso de cancelamento do plano por solicitação do beneficiário, as coparticipações referentes aos procedimentos já utilizados poderão ser cobradas por desconto em folha de pagamento, ainda que apuradas após o cancelamento.",
       "Rede própria: Santa Casa de Misericórdia de Itabuna (HCMF e HMN), Day Horc, Centro Médico Plansul, Casa CAS e Clinsul. Procedimentos não existentes na rede própria são autorizados pela Central de Autorização do Plansul.",
       "Dependentes marcados como \"Encerrar\" ficam sem cobertura a partir de 1º de janeiro de 2027. A faixa etária segue a idade de cada beneficiário.",
       "Este termo constitui o contrato de migração para o novo produto e passa a vigorar a partir de 1º de janeiro de 2027."]],
