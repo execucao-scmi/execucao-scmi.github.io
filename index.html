@@ -705,7 +705,14 @@ $("btnSave").addEventListener("click",()=>{const js=JSON.stringify(ST).replace(/
 $("btnImp").addEventListener("click",()=>$("fileImp").click());
 $("fileImp").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const tx=await f.text();let st=null;
   try{if(/^\s*\{/.test(tx))st=JSON.parse(tx);else{const m=tx.match(/<script id="estado" type="application\/json">([\s\S]*?)<\/script>/);if(m)st=JSON.parse(m[1])}}catch(er){}
-  if(!st||!st.f){toast("Arquivo sem decisões reconhecidas");return}const n=merge(st);if(ST.p.k===3)buildT4();renderParams();refresh();persist();toast(N(n)+" famílias atualizadas pela importação")});
+  if(!st||!st.f){toast("Arquivo sem decisões reconhecidas");return}
+  if(ONLINE&&SYNC.gas){const list=[];for(const k in st.f){const f=st.f[k];if(f&&f.dec&&f.dec!=="pend")list.push({k:k,dec:f.dec,keep:f.keep||{},par:f.par||{},idade:f.idade||{},obs:f.obs||""})}
+    if(!list.length){toast("O arquivo não tem decisões de Continuar ou Encerrar para importar");return}
+    toast("Importando "+N(list.length)+" decisões…");
+    try{const r=await gasCall("importar",list);if(r&&r.nomes)Object.assign(SYNC.users,r.nomes);if(r&&r.rows&&r.rows.length)syncApply(gasSnap(r.rows));if(r&&r.ver!=null)SYNC.ver=r.ver;
+      if(window.importReport)window.importReport(r);else toast(N(r.gravadas)+" importadas, "+N(r.div.length)+" divergências")}
+    catch(er){toast("Não foi possível importar agora. Tente de novo.")}return}
+  const n=merge(st);if(ST.p.k===3)buildT4();renderParams();refresh();persist();toast(N(n)+" famílias atualizadas pela importação")});
 
 // Termo de continuidade ou encerramento (PDF, 2 vias)
 function loadJs(src){return new Promise((ok,ko)=>{const s=document.createElement("script");const h={"https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js":"sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk","https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js":"sha384-fCAW/rDWORTbQXSiB7mOg0QtQ5c+r0f544y6XoKjuVva0nMBlCpNUjiFeG5iMdS3"}[src];if(h){s.integrity=h;s.crossOrigin="anonymous"}s.src=src;s.onload=ok;s.onerror=()=>ko(new Error("lib"));document.head.appendChild(s)})}
@@ -817,7 +824,7 @@ $("btnXls").addEventListener("click",()=>{compute();const p=ST.p,tn=p.k===3?"Equ
   download("execucao_mudanca_santa_casa_"+today()+".xlsx",zip(files));toast("Planilha exportada");if(window.logExport)logExport("Excel")});
 
 // início
-if(!CAN.sim)$("sim").hidden=true;if(!CAN.res)$("tbRes").hidden=true;if(!CAN.save)$("btnSave").hidden=true;if(!CAN.imp)$("btnImp").hidden=true;if(!CAN.exp)$("btnXls").hidden=true;
+if(!CAN.sim)$("sim").hidden=true;if(!CAN.res)$("tbRes").hidden=true;if(!CAN.save)$("btnSave").hidden=true;if(!CAN.imp)$("btnImp").hidden=true;if(ONLINE)$("btnImp").title="Traz decisões do arquivo offline. Nunca substitui uma decisão já tomada no painel; divergências ficam no registro de acessos.";if(!CAN.exp)$("btnXls").hidden=true;
 buildT4();renderParams();compute();
 (()=>{const f=$("foot");f.textContent="Base de "+(D.ref?D.ref.split("-").reverse().join("/"):"–")+". Despesa assistencial estimada = sinistralidade atual (Plansul) × valor pago hoje de cada vida. Equilíbrio = tabela Sugerida × fator para a base ativa fechar na meta de sinistralidade. Mensalidade aprovada = tabela do cenário após o subsídio Plansul; o funcionário paga a mensalidade menos a parte da SCMI. "+(ONLINE?"As decisões ficam gravadas no sistema e aparecem para toda a equipe. Documento confidencial (LGPD): contém dados pessoais.":"As decisões ficam salvas neste navegador; para levar a outro computador ou guardar uma versão, use “Salvar arquivo atualizado”. Documento confidencial: contém nomes e salários.")})();
 
@@ -1079,6 +1086,12 @@ function rowsAud(){const q=US.aq.trim().toLowerCase(),L=US.aud.filter(a=>(US.au=
 
 // ---------- janelas de cadastro ----------
 function modal(html){$("mbox").innerHTML=html;$("mdl").classList.add("on");wireEyes($("mbox"));const f=$("mbox").querySelector("input,select,button");if(f)setTimeout(()=>f.focus(),30)}
+window.importReport=function(r){const d=r.div||[],nf=x=>Number(x||0).toLocaleString("pt-BR");
+  modal(`<h3>Resultado da importação</h3><div class="hint">A importação nunca substitui uma decisão já tomada no painel.</div>
+  <p><b>${nf(r.gravadas)}</b> decisão(ões) importada(s) para famílias que estavam sem registro ou pendentes.<br><b>${nf(r.iguais)}</b> já estavam iguais no painel.</p>
+  ${d.length?`<p><b>${nf(d.length)} divergência(s):</b> o painel já tinha outra decisão. Ficou a decisão do painel, e a administradora foi informada pelo registro de acessos (ação "Divergência na importação").</p>
+  <div style="max-height:40vh;overflow:auto"><table class="ut"><thead><tr><th>Funcionário</th><th>No painel (mantida)</th><th>No arquivo offline</th></tr></thead><tbody>${d.map(x=>`<tr><td>${esc(x.nome)}</td><td>${esc(x.painel)}</td><td>${esc(x.arquivo)}</td></tr>`).join("")}</tbody></table></div>`:"<p>Nenhuma divergência.</p>"}
+  <div class="mfoot"><button type="button" class="btn pri" id="mOk">Entendi</button></div>`);$("mOk").addEventListener("click",closeModal)};
 function closeModal(){$("mdl").classList.remove("on");$("mbox").innerHTML=""}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("mdl").classList.contains("on"))closeModal()});
 function genPw(){const c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz",d="23456789";let s="";const r=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};for(let i=0;i<7;i++)s+=c[r(c.length)];return s+d[r(d.length)]+d[r(d.length)]}
@@ -1185,7 +1198,7 @@ function tourSteps(){const c=can_(),S=[
   {s:"#obs",h:"4. Observações",p:"Anote o que o funcionário informou. Tudo é gravado sozinho: abaixo aparece quando e por quem a ficha foi atualizada."},
   {s:"#saved",h:"Gravação automática",p:"Mostra se as decisões já foram gravadas para toda a equipe. Não há botão de salvar: cada alteração vai para o sistema na hora e aparece nas outras máquinas em até 10 segundos."},
   c.exp&&{s:"#btnXls",h:"Exportar Excel",p:"Baixa a planilha com capa, famílias, beneficiários e parâmetros, só com os dados liberados para você. A exportação fica registrada."},
-  isG()&&{s:"#btnImp",h:"Importar decisões",p:"Traz decisões registradas no arquivo offline (.html ou .json). Em cada família vale o registro mais recente."},
+  isG()&&{s:"#btnImp",h:"Importar decisões",p:"Traz decisões registradas no arquivo offline (.html ou .json). Nunca substitui uma decisão já tomada no painel: se houver diferença, fica a do painel e a divergência vai para o registro de acessos."},
   c.res&&{s:"#tbRes",h:"Resultado das decisões",p:"Painel para apresentar às diretorias: andamento, resultado financeiro e andamento por função. O botão <b>Exportar PDF</b> gera o relatório em A4 paisagem com marca d'água do seu nome."}];
   if(isG())S.push(
   {s:"#tbUsr",h:"Usuários e acessos",p:"Aba de gestão, visível só para a administradora e o Master. Aqui você cria usuários, libera dados e acompanha os acessos."},
