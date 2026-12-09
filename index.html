@@ -289,7 +289,7 @@ body.locked>*:not(#auth):not(script):not(style){display:none!important}
 .abtn:hover{filter:brightness(1.08)}.abtn:disabled{opacity:.6;cursor:default}
 .abtn.sec{background:var(--surface2);color:var(--navy)}
 .amsg{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:15px;display:none}
-.amsg.on{display:block}.amsg.err{background:var(--badbg);color:#8A1F2B}.amsg.ok{background:var(--goodbg);color:#0B5E57}.amsg.info{background:#E3EDF3;color:var(--navy)}
+.amsg.on{display:block}.amsg.err{background:var(--badbg);color:#8A1F2B}.amsg.ok{background:var(--goodbg);color:#0B5E57}.amsg.aviso{background:#E3EDF3;color:var(--navy)}
 .alink{display:block;text-align:center;margin-top:14px;color:var(--navy);font-weight:600;background:none;border:0;cursor:pointer;width:100%;font-size:14.5px}
 .afoot{text-align:center;color:var(--muted);font-size:13px;margin-top:16px}
 /* tela de acesso: faixa no topo + cartão duplo (opção C) */
@@ -992,7 +992,7 @@ function rpcRaw(acao,args,ativo){const req={acao:acao,token:AUTH.token,args:args
 window.API=async function(acao,...args){const at=AUTH.dirty||acao!=="decisoes";if(acao!=="decisoes")AUTH.dirty=false;else if(AUTH.dirty)AUTH.dirty=false;
   const r=await rpcRaw(acao,args,at);if(r&&r.erro){const e=new Error(r.erro);e.code=r.erro;e.sessao=/^(sessao|inativo|alterado|trocar_senha|lgpd)$/.test(r.erro);if(e.sessao&&AUTH.token)lost(r.erro);throw e}return r.ok};
 ["mousedown","keydown","touchstart","wheel"].forEach(ev=>document.addEventListener(ev,()=>{AUTH.lastAct=Date.now();AUTH.dirty=true},{passive:true,capture:true}));
-setInterval(()=>{if(AUTH.token&&AUTH.booted&&Date.now()-AUTH.lastAct>IDLE_MIN*60000){rpcRaw("sair",[],false);AUTH.token=null;showLogin("Sessão encerrada após 30 minutos sem uso. Entre novamente.","info")}},30000);
+setInterval(()=>{if(AUTH.token&&AUTH.booted&&Date.now()-AUTH.lastAct>IDLE_MIN*60000){rpcRaw("sair",[],false);AUTH.token=null;showLogin("Sessão encerrada após 30 minutos sem uso. Entre novamente.","aviso")}},30000);
 if(window.API_URL)AUTH.url=location.origin+location.pathname;else rpcRaw("url",[],false).then(r=>{if(r&&r.ok)AUTH.url=r.ok});
 
 // ---------- telas de acesso ----------
@@ -1010,7 +1010,7 @@ function showLogin(msg,kind){AUTH.relogin=AUTH.booted;
   <button class="abtn" id="lgGo" type="submit">Entrar</button></form>
   <button type="button" class="alink" id="lgForgot">Esqueci minha senha</button>`);
   wireEyes($("acard"));if(msg)amsg(msg,kind);
-  $("lgForgot").addEventListener("click",()=>amsg("Peça à administradora uma nova senha provisória. Ela redefine pelo painel de usuários e você troca no próximo acesso.","info"));
+  $("lgForgot").addEventListener("click",()=>amsg("Peça à administradora uma nova senha provisória. Ela redefine pelo painel de usuários e você troca no próximo acesso.","aviso"));
   $("fLogin").addEventListener("submit",async e=>{e.preventDefault();const id=$("lgId").value.trim(),pw=$("lgPw").value;if(!id||!pw){amsg("Informe o nome de acesso e a senha.");return}
     const b=$("lgGo");busy(b,true,"Entrando…");
     const r=await rpcRaw("login",[id,pw],true);busy(b,false,"Entrar");
