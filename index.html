@@ -1056,7 +1056,7 @@ const MSG={credenciais:"Nome de acesso ou senha incorretos.",inativo:"Seu acesso
   rede:"Sem conexão com o servidor. Verifique a internet e tente de novo.",falha:"Não foi possível concluir agora. Tente de novo.",campos:"Preencha nome, nome de acesso e e-mail.",
   login_invalido:"O nome de acesso deve ter de 3 a 40 letras minúsculas, números, ponto, hífen ou sublinhado, sem espaços.",email_invalido:"E-mail inválido.",
   login_existe:"Já existe um usuário com esse nome de acesso.",email_existe:"Já existe um usuário com esse e-mail.",proibido:"Você não tem permissão para essa ação.",nao_encontrado:"Usuário não encontrado."};
-const msgOf=c=>{c=String(c||"");if(c.indexOf("bloqueado")===0)return "Sua senha foi bloqueada após 5 tentativas erradas. Peça à administradora que redefina o seu acesso com uma nova senha provisória.";
+const msgOf=c=>{c=String(c||"");if(c==="bloqueado_temp")return "Acesso bloqueado por 15 minutos após 5 tentativas erradas. Aguarde e tente novamente.";if(c.indexOf("bloqueado")===0)return "Sua senha foi bloqueada após 5 tentativas erradas. Peça à administradora que redefina o seu acesso com uma nova senha provisória.";
   if(c.indexOf("credenciais:")===0){const n=+c.split(":")[1];return MSG.credenciais+(n>0?" "+(n===1?"Resta 1 tentativa":"Restam "+n+" tentativas")+" antes do bloqueio da senha.":"")}return MSG[c]||MSG.falha};
 
 // ---------- chamada ao servidor ----------
