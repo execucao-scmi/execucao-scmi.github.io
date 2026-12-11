@@ -1152,9 +1152,37 @@ function decorate(){const me=AUTH.me,acts=document.querySelector(".band .acts");
 const PN=[["sal","Salário e faixa salarial","Salário base e faixa salarial do titular"],["sin","Sinistralidade e despesa","Sinistralidade atual e projetada e despesa do plano"],
   ["comp","Comprometimento","Quanto a mensalidade compromete do salário"],["cpf","CPF completo","Sem esta permissão o CPF aparece mascarado"],
   ["res","Resultado das decisões","Aba com o painel de resultado"],["sim","Simular parâmetros","Bloco de parâmetros de decisão"],["exp","Exportar Excel e PDF","Botões de exportação"]];
-const US={list:[],aud:[],f:"ativos",q:"",aq:"",au:"all",aa:"all",an:200,perfil:""};
+const US={list:[],aud:[],f:"ativos",q:"",aq:"",au:"all",aa:"all",av:"dec",an:200,perfil:""};
+// visões do registro: a tela abre só nas decisões; acessos e cadastros continuam gravados e ficam a um clique
+const AUD_V=[["dec","Decisões"],["cad","Usuários e senhas"],["ace","Acessos"],["all","Tudo"]];
+const AUD_G={"Decisão":"dec","Decisão importada":"dec","Importação":"dec","Divergência na importação":"dec","Usuário criado":"cad","Usuário alterado":"cad","Usuário reativado":"cad","Usuário desativado":"cad","Senha redefinida":"cad"};
+const audV=a=>US.av==="all"||(a.g||AUD_G[a.acao]||"ace")===US.av;
+// Prepara o registro para a tela (nada é apagado do que está gravado): termo emitido entra junto das decisões,
+// alterações seguidas da mesma pessoa no mesmo titular viram uma linha, e o que mudou depois do termo é sinalizado.
+const audMs=q=>{q=String(q||"");const m=/^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)(?::(\d\d))?/.exec(q);if(m)return Date.UTC(+m[3],m[2]-1,+m[1],+m[4],+m[5],+(m[6]||0));const d=new Date(q.replace(/\s*\(.*\)$/,""));return isNaN(d)?0:+d};
+function audItens(a){const it=[];String(a.detalhe||"").split(" · ").filter(Boolean).forEach(p=>{const m=/^(.+?): (.*) → (.*)$/.exec(p);it.push(m?{l:m[1],de:m[2],para:m[3]}:{t:p})});
+  if(a.antes||a.depois)it.push({l:"",de:a.antes,para:a.depois,old:1});return it}
+function audPrep(){const out=[],termo={},ult={};
+  US.aud.slice().reverse().forEach(a=>{const r=Object.assign({},a),tm=a.acao==="Exportação"&&/^Termo de (migração|encerramento) · (.+)$/.exec(a.alvo);
+    if(tm){r.acao="Termo emitido";r.alvo=tm[2];r.detalhe="Termo de "+tm[1];r.g="dec";termo[tm[2]]=1;ult[tm[2]]=null;out.push(r);return}
+    if(a.acao!=="Decisão"){if(a.alvo&&AUD_G[a.acao]==="dec")ult[a.alvo]=null;out.push(r);return}
+    r.it=audItens(a);r.n=1;r.pos=!!termo[a.alvo];const u=ult[a.alvo],ms=audMs(a.quando);
+    if(u&&u.nome===a.nome&&u.uid===a.uid&&ms-u.ms<=6e5){u.n++;u.ms=ms;u.quando=a.quando;
+      r.it.forEach(x=>{const y=x.t?null:u.it.find(z=>!z.t&&z.l===x.l);if(y)y.para=x.para;else if(!x.t||!u.it.some(z=>z.t===x.t))u.it.push(x)});return}
+    r.ms=ms;ult[a.alvo]=r;out.push(r)});
+  out.forEach(r=>{if(!r.it)return;const obs=r.it.find(x=>x.l==="Observação");if(obs&&obs.de==="sem observação"&&obs.para==="alterada")obs.para="registrada";
+    r.it2=r.it.filter(x=>x.t||(!x.old&&x.de!==x.para)||(x.old&&x.de!==x.para));r.aj=r.it.some(x=>x.old&&x.de===x.para);
+    r.detalhe=r.it2.map(x=>x.t||((x.l?x.l+": ":"")+x.de+" → "+x.para)).join(" · ")});
+  return out.reverse()}
+function audDet(a){if(!a.it)return esc(a.detalhe)+(a.antes||a.depois?`${a.detalhe?"<br>":""}${a.antes?"<b>Antes:</b> "+esc(a.antes)+"<br>":""}${a.depois?"<b>Depois:</b> "+esc(a.depois):""}`:"");
+  const L=a.it2.map(x=>x.t?esc(x.t):x.old?`<b>Antes:</b> ${esc(x.de)}<br><b>Depois:</b> ${esc(x.para)}`:`<b>${esc(x.l)}:</b> ${esc(x.de)} → ${esc(x.para)}`);
+  if(a.aj)L.push("Dados de dependente ajustados (registro antigo, sem o detalhe do que mudou)");
+  if(!L.length)L.push("Alterou e voltou ao que estava: nada mudou no final");
+  if(a.pos)L.unshift('<span class="pill warn">Alterado depois do termo emitido</span>');
+  if(a.n>1)L.push(`<span class="sm">${a.n} alterações seguidas reunidas nesta linha</span>`);
+  return L.join("<br>")}
 async function loadUsr(){const h=$("usr");if(!US.list.length)h.innerHTML='<div class="ucard card" style="margin-top:18px">Carregando usuários…</div>';
-  try{const [u,a]=await Promise.all([API("usuarios"),API("auditoria")]);US.list=u.usuarios;US.perfil=u.perfil;US.aud=a;renderUsr()}catch(e){if(!e.sessao)h.innerHTML='<div class="ucard card" style="margin-top:18px">'+esc(msgOf(e.code))+'</div>'}}
+  try{const [u,a]=await Promise.all([API("usuarios"),API("auditoria")]);US.list=u.usuarios;US.perfil=u.perfil;US.aud=a;US.audP=audPrep();renderUsr()}catch(e){if(!e.sessao)h.innerHTML='<div class="ucard card" style="margin-top:18px">'+esc(msgOf(e.code))+'</div>'}}
 function stOf(u){return !u.ativo?["Desativado","pend"]:u.bloqueado?["Bloqueado","bad"]:u.provisoria?["1º acesso pendente","warn"]:["Ativo","good"]}
 function renderUsr(){const h=$("usr"),L=US.list,n=k=>L.filter(k).length;
   const kp=(c,l,v,s)=>`<div class="kpi c-${c}"><div class="k">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
@@ -1165,13 +1193,14 @@ function renderUsr(){const h=$("usr"),L=US.list,n=k=>L.filter(k).length;
       <div class="ubar"><div class="seg" id="uSeg">${[["ativos","Ativos"],["inativos","Desativados"],["todos","Todos"]].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${US.f===v}">${l}</button>`).join("")}</div>
       <input type="search" id="uQ" placeholder="Buscar por nome, acesso ou e-mail" value="${esc(US.q)}"></div>
       <div class="tw"><table class="ut"><thead><tr><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Acessos concedidos</th><th>Último acesso</th><th class="n">Decisões</th><th>Ações</th></tr></thead><tbody id="uRows"></tbody></table></div></section>
-    <section class="card ucard"><h3>Registro de acessos e alterações</h3><div class="hint">Logins, decisões (antes e depois), cadastros, permissões, senhas e exportações. ${US.perfil==="master"?"":"Movimentações do Master não aparecem aqui."}</div>
-      <div class="ubar"><select id="aU"><option value="all">Todos os usuários</option></select><select id="aA"><option value="all">Todas as ações</option></select><input type="search" id="aQ" placeholder="Buscar no registro" value="${esc(US.aq)}"></div>
+    <section class="card ucard"><h3>Registro de acessos e alterações</h3><div class="hint">A lista abre nas decisões: o que mudou, de quem, e os termos emitidos. Alterações seguidas da mesma pessoa no mesmo titular aparecem reunidas em uma linha. Cadastros, senhas, logins e exportações continuam gravados: use os botões abaixo para ver. ${US.perfil==="master"?"":"Os acessos do Master não aparecem aqui."}</div>
+      <div class="ubar"><div class="seg" id="aSeg">${AUD_V.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${US.av===v}">${l}</button>`).join("")}</div><select id="aU"><option value="all">Todos os usuários</option></select><select id="aA"><option value="all">Todas as ações</option></select><input type="search" id="aQ" placeholder="Buscar no registro" value="${esc(US.aq)}"></div>
       <div class="tw"><table class="ut aud"><thead><tr><th>Data e hora</th><th>Usuário</th><th>Ação</th><th>Alvo</th><th>Detalhe</th></tr></thead><tbody id="aRows"></tbody></table></div><div id="aMore"></div></section>`;
   $("uRef").addEventListener("click",loadUsr);$("uNew").addEventListener("click",()=>editUser(null));
   $("uSeg").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{US.f=b.dataset.v;renderUsr()}));
   $("uQ").addEventListener("input",e=>{US.q=e.target.value;rowsUsr()});
-  const au=$("aU"),aa=$("aA");[...new Set(US.aud.map(a=>a.nome).filter(Boolean))].sort().forEach(v=>au.add(new Option(v,v)));[...new Set(US.aud.map(a=>a.acao))].sort().forEach(v=>aa.add(new Option(v,v)));au.value=US.au;aa.value=US.aa;
+  const au=$("aU"),aa=$("aA");[...new Set(US.aud.map(a=>a.nome).filter(Boolean))].sort().forEach(v=>au.add(new Option(v,v)));const acoes=()=>{aa.length=1;[...new Set(US.audP.filter(audV).map(a=>a.acao))].sort().forEach(v=>aa.add(new Option(v,v)));aa.value=US.aa};acoes();au.value=US.au;
+  $("aSeg").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{US.av=b.dataset.v;US.aa="all";US.an=200;$("aSeg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));acoes();rowsAud()}));
   au.addEventListener("change",()=>{US.au=au.value;US.an=200;rowsAud()});aa.addEventListener("change",()=>{US.aa=aa.value;US.an=200;rowsAud()});$("aQ").addEventListener("input",e=>{US.aq=e.target.value;US.an=200;rowsAud()});
   rowsUsr();rowsAud()}
 function rowsUsr(){const q=US.q.trim().toLowerCase(),L=US.list.filter(u=>(US.f==="todos"||(US.f==="ativos"?u.ativo:!u.ativo))&&(!q||(u.nome+" "+u.login+" "+u.email).toLowerCase().includes(q)));
@@ -1186,9 +1215,9 @@ function rowsUsr(){const q=US.q.trim().toLowerCase(),L=US.list.filter(u=>(US.f==
     if(u.gerir){const mk=(t,c,f)=>{const b=document.createElement("button");b.type="button";b.className="btn "+(c||"");b.textContent=t;b.addEventListener("click",f);ac.appendChild(b)};
       mk("Editar","",()=>editUser(u));mk("Nova senha","",()=>resetPw(u));if(!u.eu)mk(u.ativo?"Desativar":"Reativar",u.ativo?"dng":"ok",()=>toggleUser(u))}
     else ac.innerHTML='<span class="sm">—</span>';tb.appendChild(tr)})}
-function rowsAud(){const q=US.aq.trim().toLowerCase(),L=US.aud.filter(a=>(US.au==="all"||a.nome===US.au)&&(US.aa==="all"||a.acao===US.aa)&&(!q||(a.nome+" "+a.acao+" "+a.alvo+" "+a.detalhe+" "+a.antes+" "+a.depois).toLowerCase().includes(q)));
+function rowsAud(){const q=US.aq.trim().toLowerCase(),L=US.audP.filter(a=>audV(a)&&(US.au==="all"||a.nome===US.au)&&(US.aa==="all"||a.acao===US.aa)&&(!q||(a.nome+" "+a.acao+" "+a.alvo+" "+a.detalhe+" "+a.antes+" "+a.depois).toLowerCase().includes(q)));
   $("aRows").innerHTML=L.slice(0,US.an).map(a=>`<tr><td class="sm" style="white-space:nowrap">${esc(dts(a.quando))}</td><td>${esc(a.nome||"—")}${a.perfil?`<div class="ad">${esc(a.perfil)}</div>`:""}</td><td><b>${esc(a.acao)}</b></td><td>${esc(a.alvo)}</td>
-    <td class="ad">${esc(a.detalhe)}${a.antes||a.depois?`${a.detalhe?"<br>":""}${a.antes?"<b>Antes:</b> "+esc(a.antes)+"<br>":""}${a.depois?"<b>Depois:</b> "+esc(a.depois):""}`:""}</td></tr>`).join("")||'<tr><td colspan="5" class="sm">Nenhum registro.</td></tr>';
+    <td class="ad">${audDet(a)}</td></tr>`).join("")||'<tr><td colspan="5" class="sm">Nenhum registro.</td></tr>';
   $("aMore").innerHTML=L.length>US.an?`<button type="button" class="btn more" id="aMoreB">Mostrar mais (${(L.length-US.an).toLocaleString("pt-BR")} restantes)</button>`:"";
   if($("aMoreB"))$("aMoreB").addEventListener("click",()=>{US.an+=200;rowsAud()})}
 
