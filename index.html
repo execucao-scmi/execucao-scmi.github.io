@@ -376,9 +376,9 @@ body.locked>*:not(#auth):not(script):not(style){display:none!important}
 .uchip .av{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-weight:700}
 .uchip b{display:block;font-size:15px}.uchip span{color:var(--bandInk2);font-size:13px}
 /* painel de usuários */
-#tabUsr .uh{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;padding-top:18px}
-#tabUsr .uh h2{font-size:24px;color:var(--navy)}#tabUsr .uh .sub{color:var(--ink2)}
-#tabUsr .uh .tools{display:flex;gap:8px;flex-wrap:wrap}
+#tabUsr .uh,#tabInc .uh{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;padding-top:18px}
+#tabUsr .uh h2,#tabInc .uh h2{font-size:24px;color:var(--navy)}#tabUsr .uh .sub,#tabInc .uh .sub{color:var(--ink2)}
+#tabUsr .uh .tools,#tabInc .uh .tools{display:flex;gap:8px;flex-wrap:wrap}
 .btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}.btn.pri:hover{background:#0B6E96}
 .btn.dng{color:#A3322A}.btn.ok{color:#0E6F64}
 .ucard{padding:16px 18px;margin-bottom:16px}
@@ -437,12 +437,14 @@ table.ut td::before{display:block;font-size:11.5px;letter-spacing:.04em;text-tra
 #uRows td:nth-child(2)::before{content:"Perfil"}#uRows td:nth-child(3)::before{content:"Situação"}#uRows td:nth-child(4)::before{content:"Acessos concedidos"}
 #uRows td:nth-child(5)::before{content:"Último acesso"}#uRows td:nth-child(6)::before{content:"Decisões"}#uRows td:nth-child(7)::before{content:"Ações"}
 #uRows td.n{text-align:left}
+#iRows td:nth-child(1)::before{content:"Titular"}#iRows td:nth-child(2)::before{content:"Beneficiário"}#iRows td:nth-child(3)::before{content:"Idade"}#iRows td:nth-child(4)::before{content:"Faixa do cadastro"}#iRows td:nth-child(5)::before{content:"O que falta ou diverge"}#iRows td:nth-child(6)::before{display:none}
+#iRows td.n{text-align:left}
 #aRows td:nth-child(1)::before{display:none}#aRows td:nth-child(1){font-size:13px;color:var(--muted)}
 #aRows td:nth-child(2)::before{content:"Usuário"}#aRows td:nth-child(3)::before{content:"Ação"}#aRows td:nth-child(4)::before{content:"Alvo"}#aRows td:nth-child(5)::before{content:"Detalhe"}
 #aRows td:empty{display:none}
 .mdl{padding:16px 10px}.mbox{padding:20px 16px}
 }
-@media print{#auth,.mdl,#tabUsr{display:none!important}}
+@media print{#auth,.mdl,#tabUsr,#tabInc{display:none!important}}
 </style>
 </head>
 <body class="locked">
@@ -1143,16 +1145,50 @@ async function enter(){if(AUTH.booted){$("auth").classList.remove("on");document
 function decorate(){const me=AUTH.me,acts=document.querySelector(".band .acts");
   const u=document.createElement("div");u.className="uchip";u.innerHTML=`<div class="av">${esc(me.nome.split(" ").map(x=>x[0]).slice(0,2).join(""))}</div><div><b>${esc(me.nome)}</b><span>${esc(me.perfilNome)}</span></div><button type="button" class="bbtn" id="btnHelp">Como usar</button><button type="button" class="bbtn" id="btnOut">Sair</button>`;
   acts.insertBefore(u,acts.firstChild);$("btnOut").addEventListener("click",logout);$("btnHelp").addEventListener("click",tourStart);
-  if(me.perfil!=="master"&&me.perfil!=="admin")return;
-  const tl=document.querySelector(".tabs [role=tablist]"),tb=document.createElement("button");tb.type="button";tb.setAttribute("role","tab");tb.id="tbUsr";tb.setAttribute("aria-selected","false");tb.innerHTML='Usuários<span class="tl"> e acessos</span>';tl.appendChild(tb);
-  const pn=document.createElement("div");pn.id="tabUsr";pn.hidden=true;pn.setAttribute("role","tabpanel");pn.innerHTML='<div class="wrap" id="usr"></div>';$("toast").before(pn);
-  tb.addEventListener("click",()=>{$("tabAt").hidden=true;$("tabRes").hidden=true;pn.hidden=false;["tbAt","tbRes"].forEach(i=>$(i).setAttribute("aria-selected","false"));tb.setAttribute("aria-selected","true");window.scrollTo({top:0});loadUsr()});
-  ["tbAt","tbRes"].forEach(i=>$(i).addEventListener("click",()=>{pn.hidden=true;tb.setAttribute("aria-selected","false")}))}
+  // abas extras: Inconsistências (todos) e Usuários (administradora e Master)
+  const tl=document.querySelector(".tabs [role=tablist]"),X=[];
+  const xTab=(id,pid,label,inner,onOpen)=>{const tb=document.createElement("button");tb.type="button";tb.setAttribute("role","tab");tb.id=id;tb.setAttribute("aria-selected","false");tb.innerHTML=label;tl.appendChild(tb);
+    const pn=document.createElement("div");pn.id=pid;pn.hidden=true;pn.setAttribute("role","tabpanel");pn.innerHTML=inner;$("toast").before(pn);X.push([tb,pn]);
+    tb.addEventListener("click",()=>{$("tabAt").hidden=true;$("tabRes").hidden=true;["tbAt","tbRes"].forEach(i=>$(i).setAttribute("aria-selected","false"));X.forEach(([b,q])=>{q.hidden=q!==pn;b.setAttribute("aria-selected",String(b===tb))});window.scrollTo({top:0});onOpen()})};
+  ["tbAt","tbRes"].forEach(i=>$(i).addEventListener("click",()=>X.forEach(([b,q])=>{q.hidden=true;b.setAttribute("aria-selected","false")})));
+  xTab("tbInc","tabInc",'Inconsistências<span class="tl"> nas decisões</span>','<div class="wrap" id="inc"></div>',renderInc);
+  if(me.perfil==="master"||me.perfil==="admin")xTab("tbUsr","tabUsr",'Usuários<span class="tl"> e acessos</span>','<div class="wrap" id="usr"></div>',loadUsr)}
+
+// ---------- aba Inconsistências: dado faltando ou divergente em decisões já tomadas (só consulta; a correção é na ficha) ----------
+const INC={f:"all",q:"",n:200,R:[]};
+const INC_F=[["all","Todas"],["age","Idade não informada"],["par","Parentesco não classificado"],["fx","Idade fora da faixa do cadastro"]];
+const fxL=k=>String(FX[k]||"").toLowerCase();
+function incScan(){const R=[];for(let i=0;i<NT;i++){if(decOf(i)!=="cont")continue;famB[i].forEach(bi=>{if(!kept(i,bi))return;const b=B[bi],age=ageOf(i,bi),p=[];
+    if(age==null)p.push(["age","Idade não informada"]);
+    if(!b[1]&&!parOf(i,bi))p.push(["par","Parentesco não classificado"]);
+    if(age!=null&&fxAge(age)!==b[2])p.push(["fx",(ageInf(i,bi)?"Idade informada no atendimento":"Idade do cadastro")+" ("+age+(age===1?" ano":" anos")+") corresponde à faixa "+fxL(fxAge(age))+", mas a faixa do cadastro é "+fxL(b[2])]);
+    if(p.length)R.push({i,tit:T[i][0],nome:bName(bi),isT:!!b[1],age,fx:b[2],p})})}
+  return R.sort((a,b)=>a.tit.localeCompare(b.tit,"pt-BR")||(b.isT-a.isT)||a.nome.localeCompare(b.nome,"pt-BR"))}
+function renderInc(){const h=$("inc"),R=INC.R=incScan(),n=k=>R.filter(r=>r.p.some(x=>x[0]===k)).length,fam=new Set(R.map(r=>r.i)).size;let tom=0;for(let i=0;i<NT;i++)if(decOf(i)!=="pend")tom++;
+  const kp=(v,l,s)=>`<div class="kpi c-${v?"gold":"teal"}"><div class="k">${l}</div><div class="v">${v.toLocaleString("pt-BR")}</div><div class="s">${s}</div></div>`;
+  h.innerHTML=`<div class="uh"><div><h2>Inconsistências nas decisões</h2><div class="sub">Beneficiários que continuam no plano, em decisões já registradas, com dado faltando ou divergente. A correção é feita na ficha do titular.</div></div>
+    <div class="tools"><button type="button" class="btn" id="iRef">Atualizar</button></div></div>
+    <div class="kpis">${kp(fam,"Titulares com inconsistência","de "+tom.toLocaleString("pt-BR")+" decisões já tomadas")}${kp(n("age"),"Idade não informada","beneficiários sem idade no cadastro")}${kp(n("par"),"Parentesco não classificado","dependentes sem parentesco")}${kp(n("fx"),"Idade fora da faixa do cadastro","idade e faixa etária não batem")}</div>
+    <section class="card ucard"><h3>Beneficiários a conferir</h3><div class="hint">Entram só as decisões Continuar e os beneficiários mantidos no plano. Decisões Encerrar e famílias pendentes não aparecem. Os valores da tabela não mudam por esta lista.</div>
+      <div class="ubar"><div class="seg" id="iSeg">${INC_F.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${INC.f===v}">${l}</button>`).join("")}</div><input type="search" id="iQ" placeholder="Buscar por titular ou beneficiário" value="${esc(INC.q)}"></div>
+      <div class="tw"><table class="ut"><thead><tr><th>Titular</th><th>Beneficiário</th><th class="n">Idade</th><th>Faixa do cadastro</th><th>O que falta ou diverge</th><th>Ações</th></tr></thead><tbody id="iRows"></tbody></table></div><div id="iMore"></div></section>`;
+  $("iRef").addEventListener("click",renderInc);
+  $("iSeg").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{INC.f=b.dataset.v;INC.n=200;$("iSeg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));rowsInc()}));
+  $("iQ").addEventListener("input",e=>{INC.q=e.target.value;INC.n=200;rowsInc()});rowsInc()}
+function rowsInc(){const nq=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),q=nq(INC.q.trim()),L=INC.R.filter(r=>(INC.f==="all"||r.p.some(x=>x[0]===INC.f))&&(!q||nq(r.tit+" "+r.nome).includes(q)));
+  const tb=$("iRows");tb.innerHTML=L.length?"":`<tr><td colspan="6" class="sm">${INC.R.length?"Nenhum beneficiário neste filtro.":"Nenhuma inconsistência nas decisões já tomadas."}</td></tr>`;
+  L.slice(0,INC.n).forEach(r=>{const tr=document.createElement("tr");
+    tr.innerHTML=`<td><div class="nm">${esc(r.tit)}</div></td><td>${esc(r.nome)} <span class="pill ${r.isT?"navy":"pend"}">${r.isT?"Titular":"Dependente"}</span></td><td class="n">${r.age==null?"—":r.age}</td><td>${esc(fxL(r.fx))}</td>
+      <td>${r.p.filter(x=>INC.f==="all"||x[0]===INC.f).map(x=>`<div>${esc(x[1])}</div>`).join("")}</td><td><div class="uacts"><button type="button" class="btn" style="white-space:nowrap">Abrir ficha</button></div></td>`;
+    tr.querySelector("button").addEventListener("click",()=>{$("tbAt").click();select(r.i)});tb.appendChild(tr)});
+  $("iMore").innerHTML=L.length>INC.n?`<button type="button" class="btn more" id="iMoreB">Mostrar mais (${(L.length-INC.n).toLocaleString("pt-BR")} restantes)</button>`:"";
+  if($("iMoreB"))$("iMoreB").addEventListener("click",()=>{INC.n+=200;rowsInc()})}
+
 
 const PN=[["sal","Salário e faixa salarial","Salário base e faixa salarial do titular"],["sin","Sinistralidade e despesa","Sinistralidade atual e projetada e despesa do plano"],
   ["comp","Comprometimento","Quanto a mensalidade compromete do salário"],["cpf","CPF completo","Sem esta permissão o CPF aparece mascarado"],
   ["res","Resultado das decisões","Aba com o painel de resultado"],["sim","Simular parâmetros","Bloco de parâmetros de decisão"],["exp","Exportar Excel e PDF","Botões de exportação"]];
-const US={list:[],aud:[],f:"ativos",q:"",aq:"",au:"all",aa:"all",av:"dec",an:200,perfil:""};
+const US={list:[],aud:[],f:"ativos",q:"",aq:"",au:"all",aa:"all",av:"dec",audP:[],an:200,perfil:""};
 // visões do registro: a tela abre só nas decisões; acessos e cadastros continuam gravados e ficam a um clique
 const AUD_V=[["dec","Decisões"],["cad","Usuários e senhas"],["ace","Acessos"],["all","Tudo"]];
 const AUD_G={"Decisão":"dec","Decisão importada":"dec","Importação":"dec","Divergência na importação":"dec","Usuário criado":"cad","Usuário alterado":"cad","Usuário reativado":"cad","Usuário desativado":"cad","Senha redefinida":"cad"};
@@ -1338,6 +1374,7 @@ function tourSteps(){const c=can_(),S=[
   c.exp&&{s:"#btnXls",h:"Exportar Excel",p:"Baixa a planilha com capa, famílias, beneficiários e parâmetros, só com os dados liberados para você. A exportação fica registrada."},
   isG()&&{s:"#btnImp",h:"Importar decisões",p:"Traz decisões registradas no arquivo offline (.html ou .json). Nunca substitui uma decisão já tomada no painel: se houver diferença, fica a do painel e a divergência vai para o registro de acessos."},
   c.res&&{s:"#tbRes",h:"Resultado das decisões",p:"Painel para apresentar às diretorias: andamento, resultado financeiro e andamento por função. O botão <b>Exportar PDF</b> gera o relatório em A4 paisagem com marca d'água do seu nome."}];
+  S.push({s:"#tbInc",h:"Inconsistências",p:"Lista os beneficiários de decisões já tomadas com idade ou parentesco faltando, ou com idade que não bate com a faixa etária do cadastro. <b>Abrir ficha</b> leva direto ao titular para corrigir."});
   if(isG())S.push(
   {s:"#tbUsr",h:"Usuários e acessos",p:"Aba de gestão, visível só para a administradora e o Master. Aqui você cria usuários, libera dados e acompanha os acessos."},
   {s:"#tabUsr .kpis",b:goTab("tbUsr"),w:true,h:"Situação dos usuários",p:"Quantos estão ativos, aguardando o primeiro acesso, bloqueados por senha errada ou desativados."},
