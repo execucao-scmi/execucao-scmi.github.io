@@ -719,6 +719,8 @@ function step(d,f){const pos=VIS.indexOf(SEL),n=pos<0?0:pos+d;if(n>=0&&n<VIS.len
 function renderKpis(){let n=0,c=[0,0,0],v=[0,0,0],nd=0,mC=0,dC=0,mA=0,dA=0;const ix={pend:0,cont:1,enc:2};
   for(let i=0;i<NT;i++){if(!inGrp(i))continue;n++;const d=decOf(i),e=EV[i];c[ix[d]]++;v[ix[d]]+=d==="enc"?famB[i].length:e.n;if(d!=="pend")nd++;
     if(d!=="enc"){mA+=e.mens;dA+=e.desp;if(d==="cont"){mC+=e.mens;dC+=e.desp}}}
+  // card liberado sem a sinistralidade por beneficiário: a despesa vem somada do servidor, por grupo
+  const SC=!CAN.sin&&CAN.sinc&&window.SINC;if(SC){dA=0;dC=0;[0,1,2].forEach(g=>{if(F.grp==="all"||+F.grp===g){dA+=SC.A[g];dC+=SC.C[g]}})}
   const sA=mA?dA/mA:null,meta=ST.p.meta/100,h=$("kpis");h.textContent="";
   const k=(cls,lab,val,sub,tip,bar)=>{const d=document.createElement("div");d.className="kpi c-"+cls;d.innerHTML=`<div class="k">${esc(lab)}${tip?` <i class="info" title="${esc(tip)}">i</i>`:""}</div><div class="v">${val}</div><div class="s">${sub}</div>${bar!=null?`<div class="bar"><i style="width:${Math.round(bar*100)}%"></i></div>`:""}`;h.appendChild(d)};
   k("navy","Decisões registradas",N(nd)+"<small>de "+N(n)+"</small>",P1(n?nd/n:0)+" das famílias","Famílias do grupo selecionado com decisão Continuar ou Encerrar",n?nd/n:0);
@@ -726,7 +728,7 @@ function renderKpis(){let n=0,c=[0,0,0],v=[0,0,0],nd=0,mC=0,dC=0,mA=0,dA=0;const
   k("red","Encerram",N(c[2])+"<small>famílias</small>",N(v[2])+" vidas saem");
   k("gold","Pendentes",N(c[0])+"<small>famílias</small>",N(v[0])+" vidas aguardando");
   k("navy","Receita mensal projetada",Rk(mA),"Confirmada (Continuar): "+Rk(mC),"Mensalidade do Plansul (tabela do cenário, após subsídio Plansul) das famílias que continuam ou estão pendentes, só com os dependentes mantidos");
-  if(!CAN.sin)k("navy","Sinistralidade projetada",LKH,"Meta "+ST.p.meta+"%");else k(sA==null?"navy":sA<=meta+5e-5?"teal":"red","Sinistralidade projetada",SP(sA),"Meta "+ST.p.meta+"% · confirmada: "+SP(mC?dC/mC:null),"Despesa assistencial estimada ÷ mensalidade, para quem continua ou está pendente, só com as vidas mantidas")}
+  if(!CAN.sin&&!SC)k("navy","Sinistralidade projetada",LKH,"Meta "+ST.p.meta+"%");else k(sA==null?"navy":sA<=meta+5e-5?"teal":"red","Sinistralidade projetada",SP(sA),"Meta "+ST.p.meta+"% · confirmada: "+SP(mC?dC/mC:null),"Despesa assistencial estimada ÷ mensalidade, para quem continua ou está pendente, só com as vidas mantidas")}
 
 // ficha do funcionário
 function renderFicha(){const h=$("ficha");if(SEL<0){h.innerHTML='<div class="empty">Selecione um funcionário na lista para abrir a ficha.</div>';return}
@@ -1023,6 +1025,7 @@ function syncApply(snap){let chSel=false,n=0;
 // ---------------- Versão online com login (Google Apps Script) ----------------
 // Só roda quando a página é aberta pelo sistema com login (window.API existe). Offline e no Claude nada muda.
 function gasCall(fn,...a){return window.API(fn,...a)}
+function sincLoad(){if(CAN.sin||!CAN.sinc)return;gasCall("sinCard").then(r=>{window.SINC=r;renderKpis()}).catch(()=>{})}
 function gasSnap(rows){return {docs:(rows||[]).map(r=>({id:String(r.k),data:()=>r.v}))}}
 async function gasFlush(){if(SYNC.busy||!SYNC.ready)return;SYNC.busy=true;let again=false;try{
   const list=[];for(const k in ST.f){const f=ST.f[k];if(!f||!f.ts||(SYNC.sent[k]||0)>=f.ts)continue;
@@ -1030,12 +1033,12 @@ async function gasFlush(){if(SYNC.busy||!SYNC.ready)return;SYNC.busy=true;let ag
   if(!list.length)return;
   try{const res=await gasCall("salvar",list);list.forEach(x=>{SYNC.sent[x.k]=Math.max(SYNC.sent[x.k]||0,x.ts);const f=ST.f[x.k];if(f&&f.ts===x.ts)f.por=SYNC.me});
     if(res&&res.nomes)Object.assign(SYNC.users,res.nomes);if(res&&res.rows&&res.rows.length)syncApply(gasSnap(res.rows));if(res&&res.ver!=null)SYNC.ver=res.ver;
-    syncStatus("Salvo para toda a equipe em "+fmtTs(Date.now()));again=list.some(x=>ST.f[x.k]&&ST.f[x.k].ts>x.ts)}
+    syncStatus("Salvo para toda a equipe em "+fmtTs(Date.now()));sincLoad();again=list.some(x=>ST.f[x.k]&&ST.f[x.k].ts>x.ts)}
   catch(e){if(!e||!e.sessao){syncStatus("Não foi possível salvar para a equipe agora; tentando de novo");setTimeout(gasFlush,5000)}}}finally{SYNC.busy=false}if(again)gasFlush()}
 async function gasPoll(){if(SYNC.busy||!SYNC.ready)return;try{const res=await gasCall("decisoes",SYNC.ver);if(res&&res.nomes)Object.assign(SYNC.users,res.nomes);
-  if(res&&res.rows){SYNC.ver=res.ver;syncApply(gasSnap(res.rows))}if(Object.keys(SYNC.sent).some(k=>ST.f[k]&&(ST.f[k].ts||0)>SYNC.sent[k]))gasFlush()}catch(e){}}
+  if(res&&res.rows){SYNC.ver=res.ver;syncApply(gasSnap(res.rows));sincLoad()}if(Object.keys(SYNC.sent).some(k=>ST.f[k]&&(ST.f[k].ts||0)>SYNC.sent[k]))gasFlush()}catch(e){}}
 if(ONLINE){SYNC.gas=true;SYNC.me=window.ME?ME.id:null;SYNC.users=Object.assign({},window.NOMES||{});SYNC.ver=window.VER0;SYNC.ready=true;
-  syncApply(gasSnap(window.ROWS0||[]));syncStatus("Compartilhado com a equipe · atualiza sozinho");setInterval(()=>{if(!document.hidden)gasPoll()},10000);
+  syncApply(gasSnap(window.ROWS0||[]));sincLoad();syncStatus("Compartilhado com a equipe · atualiza sozinho");setInterval(()=>{if(!document.hidden)gasPoll()},10000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)gasPoll()})}
 
 const last=Object.values(ST.f).reduce((a,x)=>Math.max(a,x.ts||0),ST.p.ts||0);if(!ONLINE)$("saved").textContent=last?"Última alteração em "+fmtTs(last):"Nenhuma decisão registrada ainda";
@@ -1187,7 +1190,7 @@ function rowsInc(){const nq=x=>String(x||"").normalize("NFD").replace(/[\u0300-\
 
 const PN=[["sal","Salário e faixa salarial","Salário base e faixa salarial do titular"],["sin","Sinistralidade e despesa","Sinistralidade atual e projetada e despesa do plano"],
   ["comp","Comprometimento","Quanto a mensalidade compromete do salário"],["cpf","CPF completo","Sem esta permissão o CPF aparece mascarado"],
-  ["res","Resultado das decisões","Aba com o painel de resultado"],["sim","Simular parâmetros","Bloco de parâmetros de decisão"],["exp","Exportar Excel e PDF","Botões de exportação"]];
+  ["res","Resultado das decisões","Aba com o painel de resultado"],["sim","Simular parâmetros","Bloco de parâmetros de decisão"],["exp","Exportar Excel e PDF","Botões de exportação"],["sinc","Card Sinistralidade projetada","Só o indicador geral do topo do Atendimento. A sinistralidade por beneficiário e por família continua restrita"]];
 const US={list:[],aud:[],f:"ativos",q:"",aq:"",au:"all",aa:"all",av:"dec",audP:[],an:200,perfil:""};
 // visões do registro: a tela abre só nas decisões; acessos e cadastros continuam gravados e ficam a um clique
 const AUD_V=[["dec","Decisões"],["cad","Usuários e senhas"],["ace","Acessos"],["all","Tudo"]];
