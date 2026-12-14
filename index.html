@@ -940,6 +940,20 @@ buildT4();renderParams();compute();
 
 // ---------------- Resultado das decisões (dashboard) ----------------
 function isStdP(){const p=ST.p;return ["k","meta","lim","sm","plModo","pl","plAlvo","scModo","sc","scAlvo"].every(k=>p[k]===STD[k])&&p.plFb.join()===STD.plFb.join()&&p.scFb.join()===STD.scFb.join()}
+// Análise de quem não continua: famílias Encerrar (todas as vidas saem) ao lado das que continuam (vidas mantidas). Só totais.
+function encAnalise(ing){const z=()=>({f:0,v:0,atual:0,mens:0,func:0,desp:0,comps:[],acima:0,comSal:0,fx:FX.map(()=>0)}),E=z(),C=z();let depOut=0;
+  for(let i=0;i<NT;i++){if(!ing(i))continue;const d=decOf(i);if(d==="pend")continue;const a=evalF(i,true),e=d==="enc"?a:EV[i],o=d==="enc"?E:C;
+    o.f++;o.v+=e.n;o.atual+=d==="enc"?a.atualAll:e.atual;o.mens+=e.mens;o.func+=e.func;o.desp+=e.desp;if(e.comp!=null){o.comps.push(e.comp);o.comSal++;if(e.sit===1)o.acima++}
+    a.ms.forEach(m=>{if(d==="enc"||m.on)o.fx[fxOf(i,m.bi)]++;else depOut++})}
+  const med=c=>{c.sort((x,y)=>x-y);return c.length?(c.length%2?c[(c.length-1)/2]:(c[c.length/2-1]+c[c.length/2])/2):null};
+  const pc=(x,y)=>y?P1(x/y):"–",dec=E.f+C.f,row=(l,f)=>[l,f(E),f(C)];
+  const rows=[["Famílias",E.f?N(E.f)+" ("+pc(E.f,dec)+" das decisões)":"0",C.f?N(C.f)+" ("+pc(C.f,dec)+" das decisões)":"0"],row("Vidas",o=>N(o.v)),row("Vidas por família (média)",o=>o.f?nf1.format(o.v/o.f):"–"),
+    row("Valor pago hoje (R$/mês)",o=>nf2.format(o.atual)),["Mensalidade aprovada (R$/mês)",nf2.format(E.mens)+" que deixam de entrar",nf2.format(C.mens)],
+    ["Parte do funcionário, média por família (R$/mês)",E.f?nf2.format(E.func/E.f)+" (pagaria)":"–",C.f?nf2.format(C.func/C.f):"–"],
+    row("Comprometimento mediano do salário",o=>!CAN.comp?null:(m=>m!=null?SP(m):"–")(med(o.comps))),row("Acima do limite de "+ST.p.lim+"% do salário",o=>!CAN.comp?null:o.comSal?N(o.acima)+" de "+N(o.comSal)+" ("+pc(o.acima,o.comSal)+")":"–"),
+    row("Sinistralidade atual",o=>!CAN.sin?null:o.atual?SP(o.desp/o.atual):"–"),row("Sinistralidade projetada",o=>!CAN.sin?null:o.mens?SP(o.desp/o.mens):"–")];
+  const fx=FX.map((l,k)=>[String(l).toLowerCase(),N(E.fx[k]),pc(E.fx[k],E.v),N(C.fx[k]),pc(C.fx[k],C.v)]);
+  return {E,C,depOut,rows,fx}}
 function renderDash(){const h=$("dash");if(TAB!=="res")return;compute();
   const ing=i=>DG==="all"||T[i][7]===+DG;
   const z=()=>({f:0,v:0,mens:0,sc:0,func:0,desp:0});
@@ -970,6 +984,9 @@ function renderDash(){const h=$("dash");if(TAB!=="res")return;compute();
   let bRows=BANDS_S.map((l,j)=>bandRow(l+" ("+(STD.scFb[j])+"%)",nb[j])).join("");if(nbx.f)bRows+=bandRow("Sem salário",nbx);
   const bt=nb.concat([nbx]).reduce((a,o)=>{for(const k in a)a[k]+=o[k];return a},{f:0,cont:0,enc:0,pend:0,mens:0,sc:0});
   const sRows=Object.entries(sec).sort((x,y)=>y[1].pend-x[1].pend||y[1].f-x[1].f).map(([k,o])=>{const dn=o.cont+o.enc;return `<tr><td>${esc(k)}</td><td class="n">${N(o.f)}</td><td class="n">${N(o.cont)}</td><td class="n">${N(o.enc)}</td><td class="n">${N(o.pend)}</td><td class="n">${pc(dn,o.f)}<span class="pg"><i style="width:${Math.round(dn/o.f*100)}%"></i></span></td></tr>`}).join("");
+  const EA=encAnalise(ing),lk=v=>v==null?LKH:esc(v);
+  const eaRows=EA.rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="n hl">${lk(r[1])}</td><td class="n">${lk(r[2])}</td></tr>`).join("");
+  const eaFx=EA.fx.map(r=>`<tr><td>${esc(r[0])}</td><td class="n hl">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td></tr>`).join("");
   h.innerHTML=`<div class="dh"><div><h2>Resultado das decisões</h2><div class="sub">Posição em ${now} · ${esc(gl)} · tabela Equilíbrio ${ST.p.meta}% com o desconto da SCMI no titular · valores em R$ por mês</div></div>
     <div class="tools"><select id="dGrp" aria-label="Grupo"></select><button type="button" class="btn" id="dPrint">${ONLINE?"Exportar PDF":"Imprimir ou salvar PDF"}</button></div></div>
     ${isStdP()?"":`<div class="dwarn">Atenção: a página está com parâmetros simulados, diferentes das condições aprovadas. Restaure o padrão antes de apresentar.</div>`}
@@ -977,6 +994,10 @@ function renderDash(){const h=$("dash");if(TAB!=="res")return;compute();
     <section class="card dcard"><h3>Andamento das decisões</h3><div class="hint scr">Passe o mouse sobre as barras para ver cada parte.</div>${stk("Famílias",cnt,n,"famílias")}${stk("Vidas",vid,est.v,"vidas")}</section>
     <section class="card dcard"><h3>Resultado financeiro</h3><div class="hint">O estudo considera que todas as famílias migram com todos os dependentes. "Confirmado" soma só as famílias que decidiram continuar, com os dependentes mantidos. A última coluna soma também as famílias pendentes.</div>
       <div class="tw"><table class="dt"><thead><tr><th></th><th class="n">Estudo (todos migram)</th><th class="n">Confirmado (continuam)</th><th class="n">Confirmado ÷ estudo</th><th class="n">Confirmado + pendentes</th></tr></thead><tbody>${finRows}</tbody></table></div></section>
+    <div class="dgrid"><section class="card dcard"><h3>Quem não continua</h3><div class="hint">Famílias que decidiram Encerrar, com todas as vidas, ao lado das que continuam, com as vidas mantidas. ${EA.depOut?`Além delas, ${N(EA.depOut)} dependente${EA.depOut>1?"s foram retirados":" foi retirado"} de famílias que continuam: ao todo saem ${N(EA.E.v+EA.depOut)} vidas.`:""}</div>
+      <div class="tw"><table class="dt"><thead><tr><th></th><th class="n">Encerram</th><th class="n">Continuam</th></tr></thead><tbody>${eaRows}</tbody></table></div></section>
+      <section class="card dcard"><h3>Vidas que saem por faixa etária</h3><div class="hint">Vidas das famílias que encerram, comparadas às vidas mantidas nas que continuam.</div>
+      <div class="tw"><table class="dt"><thead><tr><th>Faixa etária</th><th class="n">Encerram</th><th class="n">% das que saem</th><th class="n">Continuam</th><th class="n">% das que ficam</th></tr></thead><tbody>${eaFx}<tr class="tot"><td>Total</td><td class="n">${N(EA.E.v)}</td><td class="n"></td><td class="n">${N(EA.C.v)}</td><td class="n"></td></tr></tbody></table></div></section></div>
     <div class="dgrid"><section class="card dcard"><h3>Por faixa salarial do titular</h3><div class="hint">Desconto da SCMI no titular entre parênteses; valores das famílias que continuam.</div>
       ${!CAN.sal?`<div class="hint">${LKH} Sem permissão para ver dados por faixa salarial.</div>`:""}<div class="tw"${CAN.sal?"":" hidden"}><table class="dt"><thead><tr><th>Faixa salarial</th><th class="n">Famílias</th><th class="n">Continuam</th><th class="n">Encerram</th><th class="n">Pendentes</th><th class="n">Mensalidade (R$)</th><th class="n">Desconto SCMI (R$)</th></tr></thead><tbody>${bRows}<tr class="tot"><td>Total</td><td class="n">${N(bt.f)}</td><td class="n">${N(bt.cont)}</td><td class="n">${N(bt.enc)}</td><td class="n">${N(bt.pend)}</td><td class="n">${nf2.format(bt.mens)}</td><td class="n">${nf2.format(bt.sc)}</td></tr></tbody></table></div></section>
       <section class="card dcard"><h3>Vidas e cadastro</h3><div class="mv">
@@ -1341,6 +1362,10 @@ function buildPdf(){compute();const doc=new window.jspdf.jsPDF({orientation:"lan
     const fr=[["Famílias",N(est.f),N(con.f),pc(con.f,est.f),N(prj.f)],["Vidas",N(est.v),N(con.v),pc(con.v,est.v),N(prj.v)],["Mensalidade",RR(est.mens),RR(con.mens),pc(con.mens,est.mens),RR(prj.mens)],["Desconto pago pela SCMI",RR(est.sc),RR(con.sc),pc(con.sc,est.sc),RR(prj.sc)],["Pago pelos funcionários",RR(est.func),RR(con.func),pc(con.func,est.func),RR(prj.func)]];
     if(can.sin)fr.push(["Sinistralidade projetada",PP(est.mens?est.desp/est.mens:null),PP(con.mens?con.desp/con.mens:null),"–",PP(prj.mens?prj.desp/prj.mens:null)]);
     tbl(["","Estudo (todos migram)","Confirmado (continuam)","Confirmado ÷ estudo","Confirmado + pendentes"],fr,{columnStyles:{1:{halign:"right"},2:{halign:"right",fontStyle:"bold"},3:{halign:"right"},4:{halign:"right"}}});
+    const EA=encAnalise(ing),rj={1:{halign:"right",fontStyle:"bold"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"}};
+    sec("Quem não continua (famílias que decidiram encerrar)"+(EA.depOut?" · mais "+N(EA.depOut)+" dependente(s) retirado(s) de famílias que continuam":""));
+    tbl(["","Encerram","Continuam"],EA.rows.map(r=>r.map(v=>v==null?"Restrito":v)),{columnStyles:rj});
+    sec("Vidas que saem por faixa etária");tbl(["Faixa etária","Encerram","% das que saem","Continuam","% das que ficam"],EA.fx.concat([["Total",N(EA.E.v),"",N(EA.C.v),""]]),{columnStyles:rj});
     sec("Andamento por função");tbl(["Função","Famílias","Continuam","Encerram","Pendentes","Concluído"],Object.entries(fun).sort((a,b)=>b[1].pend-a[1].pend||b[1].f-a[1].f).map(([k,o])=>[k,N(o.f),N(o.cont),N(o.enc),N(o.pend),pc(o.cont+o.enc,o.f)]),{columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"}}});
     doc.addPage();header();y=32}
   sec("Relação por família · todos os grupos · valores em R$ por mês");
