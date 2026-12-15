@@ -230,6 +230,7 @@ table.mem .dsub{font-size:12.5px;color:var(--muted);font-weight:500}
 table.mem.nosc .csc{display:none}
 table.mem select{font-size:14px;padding:4px 6px;max-width:155px}
 table.mem input.age{width:58px;padding:4px 6px;border:1px solid var(--line);border-radius:7px;text-align:right}
+table.mem .matc{display:flex;justify-content:flex-end;margin-top:4px;font-size:12.5px;font-weight:700;color:#7A5C00;white-space:nowrap}table.mem .matc.lim{color:#A3322A}.tbtn:disabled{opacity:.5;cursor:not-allowed}
 table.mem input.age.miss{border-color:var(--gold);background:var(--goldbg)}
 table.mem select.miss{border-color:var(--gold);background:var(--goldbg)}
 .sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;font-size:14px}
@@ -489,8 +490,8 @@ table.ut td::before{display:block;font-size:11.5px;letter-spacing:.04em;text-tra
       <tr><td>Tabela</td><td>Ponto de Equilíbrio 80%, por faixa etária.</td></tr>
       <tr><td>Desconto da SCMI</td><td>Somente para o funcionário titular, pelo salário em múltiplos do salário mínimo.</td></tr>
       <tr><td>Dependentes</td><td>Sem direito ao desconto: pagam o ticket integral da tabela.</td></tr>
-      <tr><td>Rede própria</td><td>Santa Casa de Misericórdia de Itabuna (HCMF e HMN), Day Horc, Centro Médico Plansul, Casa CAS e Clinsul.</td></tr>
-      <tr><td>Fora da rede própria</td><td>Procedimentos não existentes na rede própria são demandados e autorizados pela Central de Autorização do Plansul.</td></tr>
+      <tr><td>Rede referenciada</td><td>Santa Casa de Misericórdia de Itabuna (HCMF e HMN), Day Horc, Centro Médico Plansul, Casa CAS e Clinsul.</td></tr>
+      <tr><td>Fora da rede referenciada</td><td>Procedimentos não existentes na rede referenciada são demandados e autorizados pela Central de Autorização do Plansul.</td></tr>
     </tbody></table></div>
     <div><h3>Desconto da SCMI no titular</h3><table class="cl"><thead><tr><th>Faixa salarial</th><th>Salário base</th><th class="n">Desconto</th></tr></thead><tbody id="cDesc"></tbody></table>
       <div class="cnote" id="cDescNote"></div></div>
@@ -612,12 +613,18 @@ function rateG(sal,modo,uni,fb,alvo,isT){const bd=sband(sal);const r=(modo==="fa
 
 // estado da família
 const famSt=i=>ST.f[T[i][9]]||null;
-function famGet(i){const k=T[i][9];if(!ST.f[k])ST.f[k]={dec:"pend",keep:{},par:{},idade:{},obs:"",ts:0};return ST.f[k]}
+function famGet(i){const k=T[i][9];if(!ST.f[k])ST.f[k]={dec:"pend",keep:{},par:{},idade:{},mat:{},obs:"",ts:0};return ST.f[k]}
 const decOf=i=>{const s=famSt(i);return s?s.dec:"pend"};
 function kept(i,bi){const s=famSt(i);if(s&&s.dec==="enc")return false;if(B[bi][1])return true;return !(s&&s.keep[bKey(bi)]===false)}
 function parOf(i,bi){if(B[bi][1])return "Titular";const s=famSt(i),v=s&&s.par[bKey(bi)];return v||B[bi][7]||""}
 function ageOf(i,bi){const s=famSt(i),v=s&&s.idade[bKey(bi)];return v!=null&&v!==""?+v:B[bi][6]}
 function fxOf(i,bi){return ageInf(i,bi)?fxAge(ageOf(i,bi)):B[bi][2]}
+// Regra de dependentes do termo: filhos e enteados até 17 anos entram direto; filhos de 18 a 23 só com a matrícula em ensino
+// superior comprovada (aceite na ficha); filhos de 24 ou mais e enteados de 18 ou mais não entram. Só vale com a idade conhecida.
+// 0 = sem pendência · 1 = falta comprovar a matrícula · 2 = matrícula comprovada · 3 = acima da idade permitida
+function depRegra(i,bi){if(B[bi][1]||!kept(i,bi))return 0;const p=parOf(i,bi),a=ageOf(i,bi),fi=/^Filho\(a\) sem/.test(p),en=/^Enteado/.test(p);
+  if(a==null||(!fi&&!en)||a<=17)return 0;if(en||a>=24)return 3;const s=famSt(i);return s&&s.mat&&s.mat[bKey(bi)]?2:1}
+const depPend=i=>famB[i].some(bi=>{const r=depRegra(i,bi);return r===1||r===3});
 function ageInf(i,bi){const s=famSt(i);return !!(s&&s.idade[bKey(bi)]!=null&&s.idade[bKey(bi)]!=="")}
 
 // cálculo por família (só os membros mantidos entram no valor)
@@ -638,7 +645,7 @@ const SYNC={db:null,gas:false,users:{},ver:-1,user:null,dl:null,me:null,sent:{},
 function persist(){clearTimeout(saveT);saveT=setTimeout(()=>{if(SYNC.db||SYNC.gas)syncFlush();if(ONLINE)return;try{localStorage.setItem(LSK,JSON.stringify(ST));if(!SYNC.db&&!SYNC.gas)$("saved").textContent="Salvo neste navegador em "+fmtTs(Date.now())}catch(e){$("saved").textContent="O navegador não permitiu salvar aqui. Use “Salvar arquivo atualizado”."}},250)}
 function merge(src){if(!src||typeof src!=="object")return 0;let n=0;
   // parâmetros não são herdados: a página sempre abre nas condições aprovadas (STD)
-  for(const k in (src.f||{})){const a=ST.f[k],b=src.f[k];if(!b)continue;if(!a||(b.ts||0)>(a.ts||0)){ST.f[k]=Object.assign({dec:"pend",keep:{},par:{},idade:{},obs:"",ts:0},b);n++}}return n}
+  for(const k in (src.f||{})){const a=ST.f[k],b=src.f[k];if(!b)continue;if(!a||(b.ts||0)>(a.ts||0)){ST.f[k]=Object.assign({dec:"pend",keep:{},par:{},idade:{},mat:{},obs:"",ts:0},b);n++}}return n}
 try{merge(JSON.parse($("estado").textContent))}catch(e){}
 if(!ONLINE)try{const s=localStorage.getItem(LSK);if(s)merge(JSON.parse(s))}catch(e){}
 
@@ -757,6 +764,9 @@ function renderFicha(){const h=$("ficha");if(SEL<0){h.innerHTML='<div class="emp
   if(!CAN.comp)box("","Comprometimento",LKH,"");else box(e.sit===0?"good":e.sit===1?"bad":"","Comprometimento",e.comp!=null?SP(e.comp):SIT[e.sit],e.comp!=null?SIT[e.sit]+" de "+p.lim+"%":"","Valor pago pelo funcionário ÷ salário base");
   const al=[];if(e.n<all.ms.length&&d!=="enc")al.push("Com todas as vidas a mensalidade seria "+R(all.mens)+(CAN.comp?" e o comprometimento "+(all.comp!=null?SP(all.comp):"–"):"")+".");
   {const ch=famB[i].filter(bi=>kept(i,bi)&&fxOf(i,bi)!==B[bi][2]);if(ch.length)al.push({fx:1,h:"<b>Idade informada muda a faixa etária</b> de "+ch.map(bi=>esc(bName(bi).split(" ")[0])+" (<b>"+esc(FX[B[bi][2]].toLowerCase())+" para "+esc(FX[fxOf(i,bi)].toLowerCase())+"</b>)").join(", ")+". A mensalidade já usa a nova faixa; <b>atualize o cadastro no Plansul.</b>"})}
+  famB[i].forEach(bi=>{const r=depRegra(i,bi),nm=bName(bi).split(" ")[0],a=ageOf(i,bi);
+    if(r===1)al.push({fx:1,h:"<b>"+esc(nm)+" tem "+a+" anos.</b> Filho(a) de 18 a 23 anos só continua como dependente com a matrícula em instituição de ensino superior comprovada. Confira o comprovante e marque <b>Matrícula comprovada</b> na linha dele(a)."});
+    if(r===3)al.push({fx:1,h:"<b>"+esc(nm)+" tem "+a+" anos e está acima da idade permitida para dependente</b> (filhos e enteados até 17 anos; filhos até 23 anos com matrícula em ensino superior). Desmarque <b>Mantém</b> na linha dele(a) para emitir o termo."})});
   if(missAge(i))al.push("Falta a idade de "+famB[i].filter(bi=>kept(i,bi)&&ageOf(i,bi)==null).map(bi=>bName(bi).split(" ")[0]).join(", ")+".");
   if(missPar(i))al.push("Falta classificar o parentesco de "+famB[i].filter(bi=>!B[bi][1]&&kept(i,bi)&&!parOf(i,bi)).map(bi=>bName(bi).split(" ")[0]).join(", ")+".");
   if(!(sal>0)&&(CAN.sal||CAN.comp))al.push("Funcionário sem salário na base: o comprometimento não pode ser calculado.");
@@ -778,12 +788,16 @@ function renderFicha(){const h=$("ficha");if(SEL<0){h.innerHTML='<div class="emp
     const ac=tr.querySelector(".age"),ai=document.createElement("input");ai.type="number";ai.min=0;ai.max=120;ai.className="age"+(age==null?" miss":"");ai.value=age==null?"":age;ai.placeholder="?";ai.setAttribute("aria-label","Idade de "+bName(bi));
     ai.title=ageInf(i,bi)?"Idade informada na execução":b[6]!=null?"Idade da base SCMI":"Idade não consta na base";
     ai.addEventListener("change",()=>{const f=famGet(i),v=ai.value.trim();if(v==="")delete f.idade[bKey(bi)];else f.idade[bKey(bi)]=Math.max(0,Math.min(120,Math.round(+v)));stamp(f);changed()});ac.appendChild(ai);
+    {const r=depRegra(i,bi);if(r===1||r===2){const l=document.createElement("label");l.className="sw matc";const cb=document.createElement("input");cb.type="checkbox";cb.checked=r===2;cb.setAttribute("aria-label","Matrícula em ensino superior comprovada de "+bName(bi));
+      cb.addEventListener("change",()=>{const f=famGet(i);if(!f.mat)f.mat={};if(cb.checked)f.mat[bKey(bi)]=true;else delete f.mat[bKey(bi)];stamp(f);changed()});l.append(cb,"Matrícula comprovada");ac.appendChild(l)}
+      else if(r===3){const sp=document.createElement("div");sp.className="matc lim";sp.textContent="Acima da idade";ac.appendChild(sp)}}
     tb2.appendChild(tr)});
   const tr=document.createElement("tr");tr.className="tot";tr.innerHTML=`<td></td><td>Família (${N(e.n)} de ${N(all.ms.length)} mantidas)</td><td></td><td></td><td class="n">${CAN.sin?`<span class="sv ${sinCls(all.sinAtual)}">${SP(all.sinAtual)}</span><div class="dsub">desp. ${nf2.format(all.desAll)}</div>`:LKH}</td><td class="n">${nf2.format(all.atual)}</td><td class="n">${nf2.format(e.mens)}</td><td class="n csc">${nf2.format(e.sc)}</td><td class="n">${nf2.format(e.func)}</td><td class="n">${CAN.sin?`<span class="sv ${sinCls(e.sinProj)}">${SP(e.sinProj)}</span>`:LKH}</td>`;tb2.appendChild(tr);lab(tbl);
   // decisão
   const dh=$("decs");[["cont","Continuar","Mantém o plano com as vidas marcadas"],["enc","Encerrar","Titular e dependentes saem do contrato"],["pend","Pendente","Ainda sem resposta do funcionário"]].forEach(([v,l,sub])=>{const b=document.createElement("button");b.type="button";b.dataset.d=v;b.setAttribute("aria-pressed",String(d===v));b.innerHTML=`<b>${l}</b><span>${sub}</span>`;
     b.addEventListener("click",()=>{const f=famGet(i);f.dec=v;stamp(f);changed()});dh.appendChild(b)});
   {const tb=$("termoBox");if(d==="pend"){tb.innerHTML='<span>Registre a decisão (Continuar ou Encerrar) para emitir o termo para assinatura.</span>'}
+    else if(d==="cont"&&depPend(i)){tb.innerHTML='<button type="button" class="tbtn" disabled>Emitir termo de continuidade (3 vias)</button><span><b>Termo bloqueado:</b> há dependente com pendência na regra de idade. Marque a matrícula comprovada ou desmarque Mantém, conforme o aviso acima.</span>'}
     else{tb.innerHTML=`<button type="button" class="tbtn ${d==="enc"?"enc":""}" id="btnTermo">Emitir termo de ${d==="cont"?"continuidade":"encerramento"} (3 vias)</button><span>PDF com a via da Santa Casa, a via do Plansul e a via do funcionário, para assinatura do funcionário e de quem está atendendo.</span>`;
       $("btnTermo").addEventListener("click",()=>emitirTermo(i))}}
   const ob=$("obs");ob.value=s?s.obs:"";ob.addEventListener("input",()=>{const f=famGet(i);f.obs=ob.value;stamp(f);persist();$("upd").textContent="Atualizado em "+fmtTs(f.ts)});
@@ -803,7 +817,7 @@ $("btnImp").addEventListener("click",()=>$("fileImp").click());
 $("fileImp").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const tx=await f.text();let st=null;
   try{if(/^\s*\{/.test(tx))st=JSON.parse(tx);else{const m=tx.match(/<script id="estado" type="application\/json">([\s\S]*?)<\/script>/);if(m)st=JSON.parse(m[1])}}catch(er){}
   if(!st||!st.f){toast("Arquivo sem decisões reconhecidas");return}
-  if(ONLINE&&SYNC.gas){const list=[];for(const k in st.f){const f=st.f[k];if(f&&f.dec&&f.dec!=="pend")list.push({k:k,dec:f.dec,keep:f.keep||{},par:f.par||{},idade:f.idade||{},obs:f.obs||""})}
+  if(ONLINE&&SYNC.gas){const list=[];for(const k in st.f){const f=st.f[k];if(f&&f.dec&&f.dec!=="pend")list.push({k:k,dec:f.dec,keep:f.keep||{},par:f.par||{},idade:f.idade||{},mat:f.mat||{},obs:f.obs||""})}
     if(!list.length){toast("O arquivo não tem decisões de Continuar ou Encerrar para importar");return}
     toast("Importando "+N(list.length)+" decisões…");
     try{const r=await gasCall("importar",list);if(r&&r.nomes)Object.assign(SYNC.users,r.nomes);if(r&&r.rows&&r.rows.length)syncApply(gasSnap(r.rows));if(r&&r.ver!=null)SYNC.ver=r.ver;
@@ -819,7 +833,7 @@ async function emitirTermo(i){const b=$("btnTermo");if(b){b.disabled=true;b.text
   try{await termoLibs()}catch(e){toast("Não foi possível carregar o gerador de PDF. Verifique a internet.");if(b){b.disabled=false;renderFicha()}return}
   let cf="";if(ONLINE&&/\*/.test(String(T[i][10]||"")))try{cf=await gasCall("cpfTermo",T[i][9])}catch(e){}
   try{gerarTermo(i,cf)}catch(e){console.error(e);toast("Não foi possível gerar o termo")}if(SEL===i)renderFicha()}
-function gerarTermo(i,cpfFull){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true),e=EV[i],p=ST.p,doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,Hh=297,M=16;
+function gerarTermo(i,cpfFull){if(decOf(i)==="cont"&&depPend(i)){toast("Termo bloqueado: há dependente com pendência na regra de idade");return}const t=T[i],d=decOf(i),cont=d==="cont",all=evalF(i,true),e=EV[i],p=ST.p,doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,Hh=297,M=16;
   const navy=[3,72,102],ink=[11,36,51],mut=[90,110,122],red=[163,50,42],teal=[14,111,100];
   const RR=v=>"R$ "+nf2.format(v),hoje=new Date(),dataExt=hoje.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"});
   const mc=c=>{const x=String(c||"").replace(/\D/g,"");return x.length===11?x.slice(0,3)+"."+x.slice(3,6)+"."+x.slice(6,9)+"-"+x.slice(9):(c||"–")},cpfT=mc(cpfFull||t[10]),atend=window.ME?ME.nome:"",tb=B[famB[i][0]],rT=rateG(t[4],p.scModo,p.sc,p.scFb,p.scAlvo,true)*100;
@@ -851,7 +865,7 @@ function gerarTermo(i,cpfFull){const t=T[i],d=decOf(i),cont=d==="cont",all=evalF
       "Desconto da SCMI somente na mensalidade do titular, pela faixa salarial em múltiplos do salário mínimo"+(rT>0?" (nesta faixa: "+nf0.format(rT)+"%)":" (nesta faixa: sem desconto)")+". Dependentes pagam a mensalidade integral.",
       "Coparticipação de 30% sobre o valor dos procedimentos assistenciais, exceto internações, que não terão coparticipação, observadas as regras do novo contrato.",
       "Em caso de cancelamento do plano por solicitação do beneficiário, as coparticipações referentes aos procedimentos já utilizados poderão ser cobradas por desconto em folha de pagamento, ainda que apuradas após o cancelamento.",
-      "Rede própria: Santa Casa de Misericórdia de Itabuna (HCMF e HMN), Day Horc, Centro Médico Plansul, Casa CAS e Clinsul. Procedimentos não existentes na rede própria são autorizados pela Central de Autorização do Plansul.",
+      "Rede referenciada: Santa Casa de Misericórdia de Itabuna (HCMF e HMN), Day Horc, Centro Médico Plansul, Casa CAS e Clinsul. Procedimentos não existentes na rede referenciada são autorizados pela Central de Autorização do Plansul.",
       "Dependentes marcados como \"Encerrar\" ficam sem cobertura a partir de 1º de janeiro de 2027.",
       "Poderão ser inscritos como dependentes exclusivamente o cônjuge, os filhos ou enteados de até 17 anos de idade e os filhos de até 23 anos de idade, desde que comprovadamente matriculados em instituição de ensino superior.",
       "O(A) titular se compromete a assinar, a partir de 1º de janeiro de 2027, o termo de adesão ao novo produto."]],
@@ -1021,12 +1035,12 @@ async function whoName(id){if(SYNC.gas)return id?(SYNC.users[String(id).toLowerC
 function syncStatus(t){$("saved").textContent=t}
 async function syncFlush(){if(SYNC.gas)return gasFlush();if(!SYNC.db||SYNC.busy)return;SYNC.busy=true;try{
   for(const k in ST.f){const f=ST.f[k];if(!f||!f.ts||(SYNC.sent[k]||0)>=f.ts)continue;const ts=f.ts;
-    const doc={dec:f.dec,keep:f.keep||{},par:f.par||{},idade:f.idade||{},obs:f.obs||"",ts:ts,por:SYNC.me||null};
+    const doc={dec:f.dec,keep:f.keep||{},par:f.par||{},idade:f.idade||{},mat:f.mat||{},obs:f.obs||"",ts:ts,por:SYNC.me||null};
     try{await SYNC.db.doc("familias/"+k).set(doc);SYNC.sent[k]=ts;f.por=SYNC.me||f.por}catch(e){syncStatus(e&&e.code==="not_granted"?"Você só pode consultar: sem permissão para registrar decisões":"Não foi possível salvar para a equipe agora; tentando de novo");setTimeout(syncFlush,5000);return}}
   syncStatus("Salvo para toda a equipe em "+fmtTs(Date.now()))}finally{SYNC.busy=false}}
 function syncApply(snap){let chSel=false,n=0;
   snap.docs.forEach(d=>{const k=d.id,v=d.data();if(!v)return;const cur=ST.f[k];
-    if(!cur||(v.ts||0)>(cur.ts||0)){ST.f[k]=Object.assign({dec:"pend",keep:{},par:{},idade:{},obs:"",ts:0},v);n++;if(SEL>=0&&String(T[SEL][9])===k)chSel=true}
+    if(!cur||(v.ts||0)>(cur.ts||0)){ST.f[k]=Object.assign({dec:"pend",keep:{},par:{},idade:{},mat:{},obs:"",ts:0},v);n++;if(SEL>=0&&String(T[SEL][9])===k)chSel=true}
     SYNC.sent[k]=Math.max(SYNC.sent[k]||0,v.ts||0)});
   if(!n&&SYNC.ready)return;
   const y=window.scrollY;compute();renderKpis();renderList();
@@ -1050,7 +1064,7 @@ function sincLoad(){if(CAN.sin||!CAN.sinc)return;gasCall("sinCard").then(r=>{win
 function gasSnap(rows){return {docs:(rows||[]).map(r=>({id:String(r.k),data:()=>r.v}))}}
 async function gasFlush(){if(SYNC.busy||!SYNC.ready)return;SYNC.busy=true;let again=false;try{
   const list=[];for(const k in ST.f){const f=ST.f[k];if(!f||!f.ts||(SYNC.sent[k]||0)>=f.ts)continue;
-    list.push({k:k,dec:f.dec,keep:f.keep||{},par:f.par||{},idade:f.idade||{},obs:f.obs||"",ts:f.ts})}
+    list.push({k:k,dec:f.dec,keep:f.keep||{},par:f.par||{},idade:f.idade||{},mat:f.mat||{},obs:f.obs||"",ts:f.ts})}
   if(!list.length)return;
   try{const res=await gasCall("salvar",list);list.forEach(x=>{SYNC.sent[x.k]=Math.max(SYNC.sent[x.k]||0,x.ts);const f=ST.f[x.k];if(f&&f.ts===x.ts)f.por=SYNC.me});
     if(res&&res.nomes)Object.assign(SYNC.users,res.nomes);if(res&&res.rows&&res.rows.length)syncApply(gasSnap(res.rows));if(res&&res.ver!=null)SYNC.ver=res.ver;
@@ -1180,19 +1194,20 @@ function decorate(){const me=AUTH.me,acts=document.querySelector(".band .acts");
 
 // ---------- aba Inconsistências: dado faltando ou divergente em decisões já tomadas (só consulta; a correção é na ficha) ----------
 const INC={f:"all",q:"",n:200,R:[]};
-const INC_F=[["all","Todas"],["age","Idade não informada"],["par","Parentesco não classificado"],["fx","Idade fora da faixa do cadastro"]];
+const INC_F=[["all","Todas"],["age","Idade não informada"],["par","Parentesco não classificado"],["fx","Idade fora da faixa do cadastro"],["mat","Matrícula a comprovar (18 a 23 anos)"],["lim","Acima da idade permitida"]];
 const fxL=k=>String(FX[k]||"").toLowerCase();
 function incScan(){const R=[];for(let i=0;i<NT;i++){if(decOf(i)!=="cont")continue;famB[i].forEach(bi=>{if(!kept(i,bi))return;const b=B[bi],age=ageOf(i,bi),p=[];
     if(age==null)p.push(["age","Idade não informada"]);
     if(!b[1]&&!parOf(i,bi))p.push(["par","Parentesco não classificado"]);
     if(age!=null&&fxAge(age)!==b[2])p.push(["fx",(ageInf(i,bi)?"Idade informada no atendimento":"Idade do cadastro")+" ("+age+(age===1?" ano":" anos")+") corresponde à faixa "+fxL(fxAge(age))+", mas a faixa do cadastro é "+fxL(b[2])]);
+    {const r=depRegra(i,bi);if(r===1)p.push(["mat","Filho(a) de "+age+" anos: falta comprovar a matrícula em ensino superior"]);if(r===3)p.push(["lim","Dependente de "+age+" anos, acima da idade permitida: precisa sair do plano"])}
     if(p.length)R.push({i,tit:T[i][0],nome:bName(bi),isT:!!b[1],age,fx:b[2],p})})}
   return R.sort((a,b)=>a.tit.localeCompare(b.tit,"pt-BR")||(b.isT-a.isT)||a.nome.localeCompare(b.nome,"pt-BR"))}
 function renderInc(){const h=$("inc"),R=INC.R=incScan(),n=k=>R.filter(r=>r.p.some(x=>x[0]===k)).length,fam=new Set(R.map(r=>r.i)).size;let tom=0;for(let i=0;i<NT;i++)if(decOf(i)!=="pend")tom++;
   const kp=(v,l,s)=>`<div class="kpi c-${v?"gold":"teal"}"><div class="k">${l}</div><div class="v">${v.toLocaleString("pt-BR")}</div><div class="s">${s}</div></div>`;
   h.innerHTML=`<div class="uh"><div><h2>Inconsistências nas decisões</h2><div class="sub">Beneficiários que continuam no plano, em decisões já registradas, com dado faltando ou divergente. A correção é feita na ficha do titular.</div></div>
     <div class="tools"><button type="button" class="btn" id="iRef">Atualizar</button></div></div>
-    <div class="kpis">${kp(fam,"Titulares com inconsistência","de "+tom.toLocaleString("pt-BR")+" decisões já tomadas")}${kp(n("age"),"Idade não informada","beneficiários sem idade no cadastro")}${kp(n("par"),"Parentesco não classificado","dependentes sem parentesco")}${kp(n("fx"),"Idade fora da faixa do cadastro","idade e faixa etária não batem")}</div>
+    <div class="kpis">${kp(fam,"Titulares com inconsistência","de "+tom.toLocaleString("pt-BR")+" decisões já tomadas")}${kp(n("age"),"Idade não informada","beneficiários sem idade no cadastro")}${kp(n("par"),"Parentesco não classificado","dependentes sem parentesco")}${kp(n("fx"),"Idade fora da faixa do cadastro","idade e faixa etária não batem")}${kp(n("mat")+n("lim"),"Regra de idade do dependente",n("mat")+" sem matrícula comprovada · "+n("lim")+" acima da idade")}</div>
     <section class="card ucard"><h3>Beneficiários a conferir</h3><div class="hint">Entram só as decisões Continuar e os beneficiários mantidos no plano. Decisões Encerrar e famílias pendentes não aparecem. Os valores da tabela não mudam por esta lista.</div>
       <div class="ubar"><div class="seg" id="iSeg">${INC_F.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${INC.f===v}">${l}</button>`).join("")}</div><input type="search" id="iQ" placeholder="Buscar por titular ou beneficiário" value="${esc(INC.q)}"></div>
       <div class="tw"><table class="ut"><thead><tr><th>Titular</th><th>Beneficiário</th><th class="n">Idade</th><th>Faixa do cadastro</th><th>O que falta ou diverge</th><th>Ações</th></tr></thead><tbody id="iRows"></tbody></table></div><div id="iMore"></div></section>`;
