@@ -863,12 +863,15 @@ function gerarTermo(i,cpfFull){if(decOf(i)==="cont"&&depPend(i)){toast("Termo bl
     const vp=RR(e.func);
     const secs=cont?[["Condições do novo produto",["Produto exclusivo para funcionários da SCMI.",
       "Desconto da SCMI somente na mensalidade do titular, pela faixa salarial em múltiplos do salário mínimo"+(rT>0?" (nesta faixa: "+nf0.format(rT)+"%)":" (nesta faixa: sem desconto)")+". Dependentes pagam a mensalidade integral.",
-      "Coparticipação de 30% sobre o valor dos procedimentos assistenciais, exceto internações, que não terão coparticipação, observadas as regras do novo contrato.",
       "Em caso de cancelamento do plano por solicitação do beneficiário, as coparticipações referentes aos procedimentos já utilizados poderão ser cobradas por desconto em folha de pagamento, ainda que apuradas após o cancelamento.",
       "Rede referenciada: Santa Casa de Misericórdia de Itabuna (HCMF e HMN), Day Horc, Centro Médico Plansul, Casa CAS e Clinsul. Procedimentos não existentes na rede referenciada são autorizados pela Central de Autorização do Plansul.",
       "Dependentes marcados como \"Encerrar\" ficam sem cobertura a partir de 1º de janeiro de 2027.",
       "Poderão ser inscritos como dependentes exclusivamente o cônjuge, os filhos ou enteados de até 17 anos de idade e os filhos de até 23 anos de idade, desde que comprovadamente matriculados em instituição de ensino superior.",
       "O(A) titular se compromete a assinar, a partir de 1º de janeiro de 2027, o termo de adesão ao novo produto."]],
+      ["Coparticipação",["1. Percentual: 30% sobre o valor de consultas eletivas, de urgência e emergência, exames, terapias e demais procedimentos ambulatoriais.",
+      "2. Procedimentos de alta complexidade: a coparticipação incide exclusivamente sobre o valor do procedimento, sem incidência sobre materiais e medicamentos (MAT/MED).",
+      "3. Cobrança e limite mensal: cobrança juntamente com a mensalidade, com discriminação individual de cada evento. Limitada ao valor de uma mensalidade por beneficiário, sem efeito cumulativo.",
+      "4. Internações – isenção e exceção: internações clínicas e cirúrgicas são isentas de coparticipação. Saúde mental: 50% sobre as despesas do período excedente à cobertura de responsabilidade da operadora, conforme contrato."]],
       ["Encerramento do contrato atual e início do novo contrato",["O contrato atual vigora até 31 de dezembro de 2026 e se encerra nessa data. O novo contrato vigora a partir de 1º de janeiro de 2027. Os dois contratos são independentes: não há continuidade de valores, regras ou obrigações de um para o outro.",
       "Mensalidades e coparticipações referentes a atendimentos realizados até 31 de dezembro de 2026 pertencem ao contrato atual e seguem as regras dele, ainda que sejam cobradas após essa data.",
       "A partir de 1º de janeiro de 2027, aplicam-se exclusivamente os valores e as regras do novo produto descritos neste termo."]],
@@ -878,7 +881,7 @@ function gerarTermo(i,cpfFull){if(decOf(i)==="cont"&&depPend(i)){toast("Termo bl
       ["Autorização de desconto em folha de pagamento",["Autorizo a Santa Casa de Misericórdia de Itabuna a descontar em minha folha de pagamento, na competência de dezembro de 2026, as mensalidades e coparticipações devidas no contrato atual. A partir de janeiro de 2027, nenhum valor referente ao plano de saúde será descontado.",
       "Este termo comprova a decisão de encerramento tomada no atendimento, assinada pelo(a) funcionário(a) e pelo responsável pelo atendimento."]]];
     secs.filter(([h])=>!(nome==="Via Plansul"&&h==="Autorização de desconto em folha de pagamento")).forEach(([h,items])=>{if(y+12>Hh-20){doc.addPage();y=M}doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(...navy);doc.text(h,M,y);y+=4.5;doc.setFont("helvetica","normal");doc.setFontSize(8.2);doc.setTextColor(...ink);
-      items.filter(c=>!(nome==="Via Plansul"&&c.indexOf("Desconto da SCMI")===0)).forEach(c=>{const l=doc.splitTextToSize(c,W-2*M-5);if(y+l.length*3.9>Hh-20){doc.addPage();y=M}doc.text("•",M+1,y);doc.text(c,M+5,y,{maxWidth:W-2*M-5,align:"justify",lineHeightFactor:1.28});y+=l.length*3.72+0.8});y+=1.6});
+      items.filter(c=>!(nome==="Via Plansul"&&c.indexOf("Desconto da SCMI")===0)).forEach(c=>{const l=doc.splitTextToSize(c,W-2*M-5);if(y+l.length*3.9>Hh-20){doc.addPage();y=M}if(!/^\d\. /.test(c))doc.text("•",M+1,y);doc.text(c,/^\d\. /.test(c)?M+1:M+5,y,{maxWidth:W-2*M-5,align:"justify",lineHeightFactor:1.28});y+=l.length*3.72+0.8});y+=1.6});
     y-=1.6;if(y>Hh-28){doc.addPage();y=M+10}
     y=Math.max(y+1.5,Hh-28);doc.setFontSize(10);doc.text("Itabuna (BA), "+dataExt+".",M,y);y+=12;
     const cw=(W-2*M-16)/2;doc.setDrawColor(...ink);doc.setLineWidth(.3);doc.line(M,y,M+cw,y);doc.line(M+cw+16,y,W-M,y);doc.setFontSize(9.5);
