@@ -1098,7 +1098,7 @@ const MSG={credenciais:"Nome de acesso ou senha incorretos.",inativo:"Seu acesso
   senha_atual:"A senha atual não confere.",senha_igual:"A nova senha precisa ser diferente da provisória.",nao_configurado:"O sistema ainda não foi configurado.",
   rede:"Sem conexão com o servidor. Verifique a internet e tente de novo.",falha:"Não foi possível concluir agora. Tente de novo.",campos:"Preencha nome, nome de acesso e e-mail.",
   login_invalido:"O nome de acesso deve ter de 3 a 40 letras minúsculas, números, ponto, hífen ou sublinhado, sem espaços.",email_invalido:"E-mail inválido.",
-  login_existe:"Já existe um usuário com esse nome de acesso.",email_existe:"Já existe um usuário com esse e-mail.",proibido:"Você não tem permissão para essa ação.",nao_encontrado:"Usuário não encontrado."};
+  login_existe:"Já existe um usuário com esse nome de acesso.",email_existe:"Já existe um usuário com esse e-mail.",proibido:"Você não tem permissão para essa ação.",nao_encontrado:"Usuário não encontrado.",provisoria_vencida:"Sua senha provisória venceu (ela vale 72 horas). Peça à administradora uma nova senha provisória."};
 const msgOf=c=>{c=String(c||"");if(c==="bloqueado_temp")return "Acesso bloqueado por 15 minutos após 5 tentativas erradas. Aguarde e tente novamente.";if(c.indexOf("bloqueado")===0)return "Sua senha foi bloqueada após 5 tentativas erradas. Peça à administradora que redefina o seu acesso com uma nova senha provisória.";
   if(c.indexOf("credenciais:")===0){const n=+c.split(":")[1];return MSG.credenciais+(n>0?" "+(n===1?"Resta 1 tentativa":"Restam "+n+" tentativas")+" antes do bloqueio da senha.":"")}return MSG[c]||MSG.falha};
 
@@ -1313,7 +1313,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("mdl").classList.
 function genPw(){const c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz",d="23456789";let s="";const r=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};for(let i=0;i<7;i++)s+=c[r(c.length)];return s+d[r(d.length)]+d[r(d.length)]}
 function mErr(t){const m=$("mErr");m.textContent=t||"";m.className="amsg"+(t?" on err":"")}
 function editUser(u){const nw=!u,isM=US.perfil==="master",perf=u?u.perfil:"usuario";
-  modal(`<h3>${nw?"Novo usuário":"Editar usuário"}</h3><div class="hint">${nw?"A pessoa troca a senha provisória no primeiro acesso.":"As mudanças valem no próximo acesso: a sessão aberta dessa pessoa é encerrada."}</div><div id="mErr" class="amsg"></div>
+  modal(`<h3>${nw?"Novo usuário":"Editar usuário"}</h3><div class="hint">${nw?"A pessoa troca a senha provisória no primeiro acesso. A senha provisória vale 72 horas.":"As mudanças valem no próximo acesso: a sessão aberta dessa pessoa é encerrada."}</div><div id="mErr" class="amsg"></div>
   <div class="mgrid"><div class="fld full"><label for="mNome">Nome completo</label><input id="mNome" value="${esc(u?u.nome:"")}"></div>
   <div class="fld"><label for="mLogin">Nome de acesso</label><input id="mLogin" autocapitalize="none" value="${esc(u?u.login:"")}" placeholder="ex.: maria.souza"></div>
   <div class="fld"><label for="mEmail">E-mail</label><input id="mEmail" type="email" value="${esc(u?u.email:"")}"></div>
@@ -1333,7 +1333,7 @@ function creds(nome,login,senha){modal(`<h3>Usuário criado</h3><div class="hint
   <div class="cred">Link: <b>${AUTH.url?esc(AUTH.url):"o mesmo link do sistema"}</b><br>Nome de acesso: <code>${esc(login)}</code><br>Senha provisória: <code>${esc(senha)}</code></div>
   <div class="mfoot"><button type="button" class="btn" id="mCopy">Copiar dados</button><button type="button" class="btn pri" id="mOk">Concluir</button></div>`);
   $("mOk").addEventListener("click",closeModal);$("mCopy").addEventListener("click",()=>{const t=(AUTH.url?"Link: "+AUTH.url+"\n":"")+"Nome de acesso: "+login+"\nSenha provisória: "+senha;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$("mCopy").textContent="Copiado"}).catch(()=>{$("mCopy").textContent="Selecione e copie acima"})})}
-function resetPw(u){modal(`<h3>Nova senha provisória</h3><div class="hint">${esc(u.nome)} vai trocar esta senha no próximo acesso. O bloqueio por tentativas também é liberado.</div><div id="mErr" class="amsg"></div>
+function resetPw(u){modal(`<h3>Nova senha provisória</h3><div class="hint">${esc(u.nome)} vai trocar esta senha no próximo acesso. Ela vale 72 horas. O bloqueio por tentativas também é liberado.</div><div id="mErr" class="amsg"></div>
   <div class="fld"><label for="mPw">Senha provisória</label><div class="pw"><input id="mPw" type="password" autocomplete="new-password" style="padding-right:190px"><button type="button" class="eye" data-for="mPw" style="right:96px">Mostrar</button><button type="button" class="eye" id="mGen">Gerar</button></div></div>
   <div class="mfoot"><button type="button" class="btn" id="mCancel">Cancelar</button><button type="button" class="btn pri" id="mSave">Redefinir senha</button></div>`);
   $("mGen").addEventListener("click",()=>{$("mPw").value=genPw();$("mPw").type="text";$("mbox").querySelector('[data-for="mPw"]').textContent="Ocultar"});$("mCancel").addEventListener("click",closeModal);
