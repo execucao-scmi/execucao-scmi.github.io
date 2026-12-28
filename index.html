@@ -111,11 +111,11 @@ details.sim .params{border-bottom:0}
 
 
 /* Abas */
-.tabs{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
-.tabs .wrap{display:flex;gap:4px}
-.tabs button{border:0;background:transparent;padding:14px 18px 12px;font:600 16px var(--f-body);color:var(--ink2);cursor:pointer;border-bottom:3px solid transparent}
-.tabs button[aria-selected="true"]{color:var(--navy);border-bottom-color:var(--navy)}
-.tabs button:hover{color:var(--navy)}
+.tabs{background:var(--surface2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.tabs .wrap{display:flex;gap:10px;padding-top:10px;padding-bottom:10px}
+.tabs button{border:1px solid var(--line);background:var(--surface);padding:11px 20px;border-radius:12px;font:600 16px var(--f-body);color:var(--ink2);cursor:pointer;box-shadow:0 1px 2px rgba(11,36,51,.06);transition:background .15s,color .15s,box-shadow .15s}
+.tabs button[aria-selected="true"]{background:linear-gradient(135deg,var(--navy),var(--teal));color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(3,72,102,.28)}
+.tabs button:not([aria-selected="true"]):hover{color:var(--navy);border-color:var(--navy)}
 /* Dashboard */
 .dh{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 20px;padding-top:18px}
 .dh h2{font-family:var(--f-display);color:var(--navy);font-size:26px}
@@ -341,8 +341,8 @@ textarea{width:100%;min-height:120px;padding:10px 12px;border:1px solid var(--li
 .titles{flex:1 1 100%}.eyebrow{font-size:11px}.titles h1{font-size:19px;line-height:1.2;margin-top:2px}.titles p{display:none}
 .acts{gap:6px}.acts .row{flex-wrap:nowrap;overflow-x:auto;gap:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.acts .row::-webkit-scrollbar{display:none}
 .bbtn{padding:6px 12px;font-size:13.5px}.saved{font-size:12px}
-.tabs .wrap{gap:0;overflow-x:auto;scrollbar-width:none}.tabs .wrap::-webkit-scrollbar{display:none}
-.tabs button{flex:1 0 auto;padding:12px 10px 10px;font-size:15px;white-space:nowrap}.tabs .tl{display:none}
+.tabs .wrap{gap:6px;padding-top:8px;padding-bottom:8px;overflow-x:auto;scrollbar-width:none}.tabs .wrap::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;padding:10px 12px;font-size:15px;white-space:nowrap}.tabs .tl{display:none}
 }
 </style>
 
@@ -507,6 +507,7 @@ table.ut td::before{display:block;font-size:11.5px;letter-spacing:.04em;text-tra
       <div class="row">
         <button type="button" class="bbtn pri" id="btnSave" title="Baixa uma cópia desta página com todas as decisões dentro. Abra esse arquivo da próxima vez.">Salvar arquivo atualizado</button>
         <button type="button" class="bbtn" id="btnXls" title="Planilha com famílias, beneficiários e parâmetros">Exportar Excel</button>
+        <button type="button" class="bbtn" id="btnTi" title="Planilha simples para a importação no sistema do Plansul: matrícula, CPF e decisão de cada beneficiário">Arquivo para o TI</button>
         <button type="button" class="bbtn" id="btnImp" title="Traz decisões de outro arquivo salvo (.html) ou de um backup (.json). Em cada família fica o registro mais recente.">Importar decisões</button>
         <input type="file" id="fileImp" accept=".html,.htm,.json" hidden>
       </div>
@@ -989,8 +990,27 @@ $("btnXls").addEventListener("click",()=>{compute();const p=ST.p,tn=p.k===3?"Equ
     [`xl/worksheets/sheet${3+off}.xml`,ps]]);
   download("execucao_mudanca_santa_casa_"+today()+".xlsx",zip(files));toast("Planilha exportada");if(window.logExport)logExport("Excel")});
 
+// Arquivo para o TI do Plansul (28/12/2026): uma linha por beneficiário das famílias com decisão, sem formatação
+$("btnTi").addEventListener("click",()=>{if(!(CAN.exp&&CAN.cpf))return;compute();
+  const H=["MATRICULA_TITULAR","MATRICULA_BENEF","CHAPA_SCMI","CPF_TITULAR","CPF_BENEF","NOME_BENEF","TIPO","PARENTESCO","DATA_NASC","DECISÃO","DATA_MOVIMENTO"];
+  const dig=v=>{const d=String(v||"").replace(/\D/g,"");return d.length===11?d:""},dt=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v||"");return m?m[3]+"/"+m[2]+"/"+m[1]:""};
+  const rows=[];
+  for(let i=0;i<NT;i++){const d=decOf(i);if(d==="pend")continue;const t=T[i],a=evalF(i,true),mt=t[9]>0&&t[9]<9e9?String(t[9]):"";
+    a.ms.forEach(m=>{const b=B[m.bi],c=d==="cont"&&m.on;
+      rows.push([mt,b[11]?String(b[11]):"",t[1]!=null?String(t[1]):"",dig(t[10]),dig(b[10]),bName(m.bi),m.isT?"Titular":"Dependente",m.isT?"":parOf(i,m.bi),dt(b[8]),c?"Continua":"Encerra",c?"01/01/2027":"31/12/2026"])})}
+  if(!rows.length){toast("Nenhuma decisão registrada ainda");return}
+  const c=(r,j,v)=>v===""?"":`<c r="${colL(j)+r}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+  const sx='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+[H].concat(rows).map((r,k)=>`<row r="${k+1}">`+r.map((v,j)=>c(k+1,j,v)).join("")+"</row>").join("")+"</sheetData></worksheet>";
+  const R='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+  download("importacao_plansul_"+today()+".xlsx",zip([["[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+    ["_rels/.rels",R+'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ["xl/workbook.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Importacao" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ["xl/_rels/workbook.xml.rels",R+'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+    ["xl/worksheets/sheet1.xml",sx]]));
+  toast("Arquivo para o TI exportado: "+rows.length+" beneficiários");if(window.logExport)logExport("Arquivo para o TI")});
+
 // início
-if(!CAN.sim)$("sim").hidden=true;if(!CAN.res)$("tbRes").hidden=true;if(!CAN.save)$("btnSave").hidden=true;if(!CAN.imp)$("btnImp").hidden=true;if(ONLINE)$("btnImp").title="Traz decisões do arquivo offline. Nunca substitui uma decisão já tomada no painel; divergências ficam no registro de acessos.";if(!CAN.exp)$("btnXls").hidden=true;
+if(!CAN.sim)$("sim").hidden=true;if(!CAN.res)$("tbRes").hidden=true;if(!CAN.save)$("btnSave").hidden=true;if(!CAN.imp)$("btnImp").hidden=true;if(ONLINE)$("btnImp").title="Traz decisões do arquivo offline. Nunca substitui uma decisão já tomada no painel; divergências ficam no registro de acessos.";if(!CAN.exp)$("btnXls").hidden=true;if(!(CAN.exp&&CAN.cpf))$("btnTi").hidden=true;
 buildT4();renderParams();compute();
 (()=>{const f=$("foot");f.textContent="Base de "+(D.ref?D.ref.split("-").reverse().join("/"):"–")+". Despesa assistencial estimada = sinistralidade atual (Plansul) × valor pago hoje de cada vida. Equilíbrio = tabela Sugerida × fator para a base ativa fechar na meta de sinistralidade. Mensalidade aprovada = tabela do cenário após o subsídio Plansul; o funcionário paga a mensalidade menos a parte da SCMI. "+(ONLINE?"As decisões ficam gravadas no sistema e aparecem para toda a equipe. Documento confidencial (LGPD): contém dados pessoais.":"As decisões ficam salvas neste navegador; para levar a outro computador ou guardar uma versão, use “Salvar arquivo atualizado”. Documento confidencial: contém nomes e salários.")})();
 
