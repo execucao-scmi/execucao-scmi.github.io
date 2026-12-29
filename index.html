@@ -348,6 +348,8 @@ textarea{width:100%;min-height:120px;padding:10px 12px;border:1px solid var(--li
 
 <style>
 /* ===== Sistema online: login, usuários e acessos ===== */
+body.soConsulta #decs::before{content:"🔒 Perfil Master: somente consulta. O Master não registra, não altera e não importa decisões.";display:block;flex-basis:100%;grid-column:1/-1;margin-bottom:10px;padding:10px 14px;border-radius:10px;background:#FFF6E0;border:1px solid #EBCB7A;color:#6B4E00;font-size:14.5px;font-weight:600}
+body.soConsulta #mem input,body.soConsulta #mem select,body.soConsulta #decs button,body.soConsulta #obs{opacity:.6;cursor:not-allowed}
 body.locked>*:not(#auth):not(script):not(style){display:none!important}
 #auth{position:fixed;inset:0;z-index:100;background:linear-gradient(135deg,#034866 0%,#06364D 60%,#0B5E57 100%);display:none;align-items:center;justify-content:center;padding:24px 16px;overflow:auto}
 #auth.on{display:flex}
@@ -1265,9 +1267,14 @@ function decorate(){const me=AUTH.me,acts=document.querySelector(".band .acts");
     const pn=document.createElement("div");pn.id=pid;pn.hidden=true;pn.setAttribute("role","tabpanel");pn.innerHTML=inner;$("toast").before(pn);X.push([tb,pn]);
     tb.addEventListener("click",()=>{$("tabAt").hidden=true;$("tabRes").hidden=true;["tbAt","tbRes"].forEach(i=>$(i).setAttribute("aria-selected","false"));X.forEach(([b,q])=>{q.hidden=q!==pn;b.setAttribute("aria-selected",String(b===tb))});window.scrollTo({top:0});onOpen()})};
   ["tbAt","tbRes"].forEach(i=>$(i).addEventListener("click",()=>X.forEach(([b,q])=>{q.hidden=true;b.setAttribute("aria-selected","false")})));
+  if(me.perfil==="master")soConsulta();
   xTab("tbInc","tabInc",'Inconsistências<span class="tl"> nas decisões</span>','<div class="wrap" id="inc"></div>',renderInc);
   if(me.perfil==="master"||me.perfil==="admin")xTab("tbUsr","tabUsr",'Usuários<span class="tl"> e acessos</span>','<div class="wrap" id="usr"></div>',loadUsr)}
 
+// ---------- Master: somente consulta (não registra, não altera e não importa decisões; o servidor também recusa) ----------
+function soConsulta(){document.body.classList.add("soConsulta");
+  const blq=e=>{const t=e.target;if(!(t&&t.closest&&t.closest("#mem,#decs,#obs")))return;if(e.type==="keydown"&&/^(Tab|Shift|Arrow)/.test(e.key))return;e.preventDefault();e.stopPropagation();if(e.type==="click"&&window.toast)toast("Perfil Master: somente consulta. O Master não registra, não altera e não importa decisões.")};
+  ["click","change","input","beforeinput","keydown","paste","drop"].forEach(t=>document.addEventListener(t,blq,true))}
 // ---------- aba Inconsistências: dado faltando ou divergente em decisões já tomadas (só consulta; a correção é na ficha) ----------
 const INC={f:"all",q:"",n:200,R:[]};
 const INC_F=[["all","Todas"],["age","Idade não informada"],["par","Parentesco não classificado"],["fx","Idade fora da faixa do cadastro"],["mat","Matrícula a comprovar (18 a 23 anos)"],["lim","Acima da idade permitida"]];
@@ -1306,7 +1313,7 @@ const PN=[["sal","Salário e faixa salarial","Salário base e faixa salarial do 
 const US={list:[],aud:[],f:"ativos",q:"",aq:"",au:"all",aa:"all",av:"dec",audP:[],an:200,perfil:""};
 // visões do registro: a tela abre só nas decisões; acessos e cadastros continuam gravados e ficam a um clique
 const AUD_V=[["dec","Decisões"],["cad","Usuários e senhas"],["ace","Acessos"],["all","Tudo"]];
-const AUD_G={"Decisão":"dec","Decisão importada":"dec","Importação":"dec","Divergência na importação":"dec","Usuário criado":"cad","Usuário alterado":"cad","Usuário reativado":"cad","Usuário desativado":"cad","Senha redefinida":"cad"};
+const AUD_G={"Nota de auditoria":"dec","Decisão":"dec","Decisão importada":"dec","Importação":"dec","Divergência na importação":"dec","Usuário criado":"cad","Usuário alterado":"cad","Usuário reativado":"cad","Usuário desativado":"cad","Senha redefinida":"cad"};
 const audV=a=>US.av==="all"||(a.g||AUD_G[a.acao]||"ace")===US.av;
 // Prepara o registro para a tela (nada é apagado do que está gravado): termo emitido entra junto das decisões,
 // alterações seguidas da mesma pessoa no mesmo titular viram uma linha, e o que mudou depois do termo é sinalizado.
