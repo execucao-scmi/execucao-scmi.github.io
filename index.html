@@ -1277,7 +1277,7 @@ function soConsulta(){document.body.classList.add("soConsulta");
   ["click","change","input","beforeinput","keydown","paste","drop"].forEach(t=>document.addEventListener(t,blq,true))}
 // ---------- aba Inconsistências: dado faltando ou divergente em decisões já tomadas (só consulta; a correção é na ficha) ----------
 const INC={f:"all",q:"",n:200,R:[]};
-const INC_F=[["all","Todas"],["age","Idade não informada"],["par","Parentesco não classificado"],["fx","Idade fora da faixa do cadastro"],["mat","Matrícula a comprovar (18 a 23 anos)"],["lim","Acima da idade permitida"]];
+const INC_F=[["all","Todas"],["age","Idade não informada"],["par","Parentesco não classificado"],["fx","Idade fora da faixa do cadastro (aviso)"],["mat","Matrícula a comprovar (18 a 23 anos)"],["lim","Acima da idade permitida"]];
 const fxL=k=>String(FX[k]||"").toLowerCase();
 function incScan(){const R=[];for(let i=0;i<NT;i++){if(decOf(i)!=="cont")continue;famB[i].forEach(bi=>{if(!kept(i,bi))return;const b=B[bi],age=ageOf(i,bi),p=[];
     if(age==null)p.push(["age","Idade não informada"]);
@@ -1286,12 +1286,12 @@ function incScan(){const R=[];for(let i=0;i<NT;i++){if(decOf(i)!=="cont")continu
     {const r=depRegra(i,bi);if(r===1)p.push(["mat","Filho(a) de "+age+" anos: falta comprovar a matrícula em ensino superior"]);if(r===3)p.push(["lim","Dependente de "+age+" anos, acima da idade permitida: precisa sair do plano"])}
     if(p.length)R.push({i,tit:T[i][0],nome:bName(bi),isT:!!b[1],age,fx:b[2],p})})}
   return R.sort((a,b)=>a.tit.localeCompare(b.tit,"pt-BR")||(b.isT-a.isT)||a.nome.localeCompare(b.nome,"pt-BR"))}
-function renderInc(){const h=$("inc"),R=INC.R=incScan(),n=k=>R.filter(r=>r.p.some(x=>x[0]===k)).length,fam=new Set(R.map(r=>r.i)).size;let tom=0;for(let i=0;i<NT;i++)if(decOf(i)!=="pend")tom++;
-  const kp=(v,l,s)=>`<div class="kpi c-${v?"gold":"teal"}"><div class="k">${l}</div><div class="v">${v.toLocaleString("pt-BR")}</div><div class="s">${s}</div></div>`;
+function renderInc(){const h=$("inc"),R=INC.R=incScan(),n=k=>R.filter(r=>r.p.some(x=>x[0]===k)).length,fam=new Set(R.filter(r=>r.p.some(x=>x[0]!=="fx")).map(r=>r.i)).size;let tom=0;for(let i=0;i<NT;i++)if(decOf(i)!=="pend")tom++;
+  const kp=(v,l,s,c)=>`<div class="kpi c-${c||(v?"gold":"teal")}"><div class="k">${l}</div><div class="v">${v.toLocaleString("pt-BR")}</div><div class="s">${s}</div></div>`;
   h.innerHTML=`<div class="uh"><div><h2>Inconsistências nas decisões</h2><div class="sub">Beneficiários que continuam no plano, em decisões já registradas, com dado faltando ou divergente. A correção é feita na ficha do titular.</div></div>
     <div class="tools"><button type="button" class="btn" id="iRef">Atualizar</button></div></div>
-    <div class="kpis">${kp(fam,"Titulares com inconsistência","de "+tom.toLocaleString("pt-BR")+" decisões já tomadas")}${kp(n("age"),"Idade não informada","beneficiários sem idade no cadastro")}${kp(n("par"),"Parentesco não classificado","dependentes sem parentesco")}${kp(n("fx"),"Idade fora da faixa do cadastro","idade e faixa etária não batem")}${kp(n("mat")+n("lim"),"Regra de idade do dependente",n("mat")+" sem matrícula comprovada · "+n("lim")+" acima da idade")}</div>
-    <section class="card ucard"><h3>Beneficiários a conferir</h3><div class="hint">Entram só as decisões Continuar e os beneficiários mantidos no plano. Decisões Encerrar e famílias pendentes não aparecem. Os valores da tabela não mudam por esta lista.</div>
+    <div class="kpis">${kp(fam,"Titulares com inconsistência","de "+tom.toLocaleString("pt-BR")+" decisões já tomadas")}${kp(n("age"),"Idade não informada","beneficiários sem idade no cadastro")}${kp(n("par"),"Parentesco não classificado","dependentes sem parentesco")}${kp(n("fx"),"Aviso: idade fora da faixa do cadastro","idade informada fora da faixa já alocada","navy")}${kp(n("mat")+n("lim"),"Regra de idade do dependente",n("mat")+" sem matrícula comprovada · "+n("lim")+" acima da idade")}</div>
+    <section class="card ucard"><h3>Beneficiários a conferir</h3><div class="hint">Entram só as decisões Continuar e os beneficiários mantidos no plano. Decisões Encerrar e famílias pendentes não aparecem. Os valores da tabela não mudam por esta lista. Idade fora da faixa do cadastro é só aviso: a idade foi informada, mas a faixa etária já estava alocada e o valor segue a faixa do cadastro.</div>
       <div class="ubar"><div class="seg" id="iSeg">${INC_F.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${INC.f===v}">${l}</button>`).join("")}</div><input type="search" id="iQ" placeholder="Buscar por titular ou beneficiário" value="${esc(INC.q)}"></div>
       <div class="tw"><table class="ut"><thead><tr><th>Titular</th><th>Beneficiário</th><th class="n">Idade</th><th>Faixa do cadastro</th><th>O que falta ou diverge</th><th>Ações</th></tr></thead><tbody id="iRows"></tbody></table></div><div id="iMore"></div></section>`;
   $("iRef").addEventListener("click",renderInc);
@@ -1301,7 +1301,7 @@ function rowsInc(){const nq=x=>String(x||"").normalize("NFD").replace(/[\u0300-\
   const tb=$("iRows");tb.innerHTML=L.length?"":`<tr><td colspan="6" class="sm">${INC.R.length?"Nenhum beneficiário neste filtro.":"Nenhuma inconsistência nas decisões já tomadas."}</td></tr>`;
   L.slice(0,INC.n).forEach(r=>{const tr=document.createElement("tr");
     tr.innerHTML=`<td><div class="nm">${esc(r.tit)}</div></td><td>${esc(r.nome)} <span class="pill ${r.isT?"navy":"pend"}">${r.isT?"Titular":"Dependente"}</span></td><td class="n">${r.age==null?"—":r.age}</td><td>${esc(fxL(r.fx))}</td>
-      <td>${r.p.filter(x=>INC.f==="all"||x[0]===INC.f).map(x=>`<div>${esc(x[1])}</div>`).join("")}</td><td><div class="uacts"><button type="button" class="btn" style="white-space:nowrap">Abrir ficha</button></div></td>`;
+      <td>${r.p.filter(x=>INC.f==="all"||x[0]===INC.f).map(x=>`<div>${x[0]==="fx"?'<span class="pill navy">Aviso</span> ':""}${esc(x[1])}</div>`).join("")}</td><td><div class="uacts"><button type="button" class="btn" style="white-space:nowrap">Abrir ficha</button></div></td>`;
     tr.querySelector("button").addEventListener("click",()=>{$("tbAt").click();select(r.i)});tb.appendChild(tr)});
   $("iMore").innerHTML=L.length>INC.n?`<button type="button" class="btn more" id="iMoreB">Mostrar mais (${(L.length-INC.n).toLocaleString("pt-BR")} restantes)</button>`:"";
   if($("iMoreB"))$("iMoreB").addEventListener("click",()=>{INC.n+=200;rowsInc()})}
